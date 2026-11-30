@@ -69,13 +69,13 @@ cd /opt/stacks/buzz && docker compose -f docker-compose.yml stop
 
 **Verify:** `docker ps` shows no keycloak/postgres from dev compose; prod `buzz-prod` still healthy.
 
-- [ ] Fix `run.sh` to include `compose.traefik.yml` on every `up` so relay is not recreated without TLS override.
+- [x] `run.sh` replaced on netcup by `netcup.sh` (2026-11-29). Upstream `run.sh` is left untouched so `git pull` stays clean; the wrapper always passes `compose.yml` + `compose.traefik.yml` with project `buzz-prod`. Copy kept at `docs/infrastructure/stacks/buzz/netcup.sh`.
 
-**Verify:** `grep traefik /opt/stacks/buzz/run.sh` or equivalent; after a test recreate, `:3000` is not public.
+**Verify:** `./netcup.sh ps` lists the four `buzz-prod` containers; `curl -m 5 http://152.53.82.233:3000/health` times out.
 
-- [ ] Document fix for docmost/affine shared `redis` alias on `proxy` network (point each app at its own container hostname).
+- [x] Docmost/AFFiNE shared `redis` alias fixed (2026-11-29). Both apps resolved the bare name `redis` on the `proxy` network, which matched `docmost-redis` and `affine_redis`. Docmost now uses `REDIS_URL=redis://docmost-redis:6379`, AFFiNE uses `REDIS_SERVER_HOST=affine_redis`. Backups: `docker-compose.yml.bak-<timestamp>` in each stack directory.
 
-**Verify:** `docker network inspect proxy` shows distinct Redis endpoints per app after change.
+**Verify:** `docker logs docmost | grep RedisModule` shows the connection established; `https://docmost.bryanwills.dev` and `https://affine.bryanwills.dev` return 200 (checked).
 
 ---
 
