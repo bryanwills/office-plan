@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wall Display</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body class="wall">
+  <main class="wall-layout">
+    <section class="wall-block">
+      <div id="wall-clock" class="wall-clock" aria-live="polite">--:--</div>
+      <div id="wall-date"></div>
+      <p id="wall-weather" style="margin-top:1rem;font-size:1.25rem;"></p>
+      <p id="wall-alerts" style="color:var(--yellow);"></p>
+    </section>
+    <section class="wall-block">
+      <h2>Next event</h2>
+      <p id="wall-next" style="font-size:1.5rem;"></p>
+      <h2>Focus</h2>
+      <p id="wall-focus" style="font-size:1.4rem;"></p>
+    </section>
+    <section class="wall-block" style="grid-column:1 / span 2;">
+      <h2 class="wall-care">Care due</h2>
+      <div id="wall-care"></div>
+      <div class="btn-row" style="margin-top:1rem;">
+        <button type="button" id="wall-water" class="care-btn">Water</button>
+        <button type="button" id="wall-food" class="care-btn">Food</button>
+        <button type="button" id="wall-bathroom" class="care-btn">Bathroom</button>
+        <button type="button" id="wall-break" class="care-btn">Break</button>
+      </div>
+    </section>
+  </main>
+  <script src="/static/wall.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Copy to /opt/stacks/traefik/dynamic/command-center.yml
+# TLS cert from tailscale cert (see renew-cert.sh)
+http:
+  routers:
+    command-center:
+      rule: "Host(`netcup-gateway.taild5c0d3.ts.net`)"
+      entryPoints:
+        - websecure
+      service: command-center
+      middlewares:
+        - command-center-tailscale-only
+      tls: {}
+
+  middlewares:
+    command-center-tailscale-only:
+      ipAllowList:
+        sourceRange:
+          - "100.64.0.0/10"
+          - "fd7a:115c:a1e0::/48"
+
+  services:
+    command-center:
+      loadBalancer:
+        servers:
+          - url: "http://command-center:8080"
+
+tls:
+  certificates:
+    - certFile: /dynamic/certs/netcup-gateway.crt
+      keyFile: /dynamic/certs/netcup-gateway.key
