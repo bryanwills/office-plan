@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: buzz-agents
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/bryanwills/office-plan.git
+    targetRevision: main
+    path: gitops/buzz-agents
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: buzz-agents
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    # Enable automated prune/selfHeal only after:
+    # 1) ghcr.io/bryanwills/buzz-agent-runner image exists and is pullable
+    # 2) kubectl -n buzz-agents create secret generic buzz-agent-keys ... is applied
+    # automated:
+    #   prune: true
+    #   selfHeal: true

@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: buzz-agents
+
+commonLabels:
+  app.kubernetes.io/part-of: buzz-agents
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - deployment-chief-of-staff.yaml
+  - statefulset-worker.yaml
+  - service-worker.yaml
+  - networkpolicy.yaml
+
+configMapGenerator:
+  - name: buzz-personas
+    files:
+      - chief-of-staff.md=personas/chief-of-staff.md
+      - worker.md=personas/worker.md
+
+generatorOptions:
+  disableNameSuffixHash: false

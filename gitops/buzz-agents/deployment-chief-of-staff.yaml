@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chief-of-staff
+  namespace: buzz-agents
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: chief-of-staff
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: chief-of-staff
+        app.kubernetes.io/component: planner
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: harness
+          # Pin to ghcr.io/bryanwills/buzz-agent-runner:sha-<short> once CI publishes the first image.
+          image: ghcr.io/bryanwills/buzz-agent-runner:latest
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: buzz-agents-config
+          env:
+            # TODO: register agent_owner_pubkey on the relay for owner-only gate, or set BUZZ_ACP_RESPOND_TO=allowlist and BUZZ_ACP_RESPOND_TO_ALLOWLIST with Bryan's hex pubkey.
+            - name: BUZZ_AGENT_ROLE
+              value: chief
+            - name: BUZZ_PERSONA_FILE
+              value: /etc/buzz/persona/chief-of-staff.md
+            - name: BUZZ_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: buzz-agent-keys
+                  key: chief-of-staff
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: tmp
+              mountPath: /tmp
+            - name: persona
+              mountPath: /etc/buzz/persona
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+      volumes:
+        - name: workspace
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: persona
+          configMap:
+            name: buzz-personas
+            items:
+              - key: chief-of-staff.md
+                path: chief-of-staff.md

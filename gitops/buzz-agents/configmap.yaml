@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: buzz-agents-config
+  namespace: buzz-agents
+data:
+  BUZZ_RELAY_URL: "wss://buzz.bryanwills.dev"
+  # TODO: set BUZZ_API_TOKEN on the Deployment/StatefulSet if the relay requires token auth (see buzz-acp README).
+  BUZZ_AGENT_PROVIDER: "openai"
+  OPENAI_COMPAT_BASE_URL: "http://100.73.71.29:11434/v1"
+  OPENAI_COMPAT_API_KEY: "ollama"
+  OPENAI_COMPAT_API: "chat"
+  MODEL_PLANNER: "qwen3.8:27b"
+  MODEL_WORKER: "qwen3.8:27b"
+  MODEL_FAST: "qwen3.5:9b"
+  BUZZ_AGENT_MAX_ROUNDS_CHIEF: "32"
+  BUZZ_AGENT_MAX_ROUNDS_WORKER: "24"
+  BUZZ_ACP_IDLE_TIMEOUT: "620"
+  BUZZ_ACP_MAX_TURN_DURATION: "7200"
+  BUZZ_AGENT_LLM_TIMEOUT_SECS: "240"
