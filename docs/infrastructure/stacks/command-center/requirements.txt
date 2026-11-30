@@ -1,0 +1,4 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+httpx>=0.27.0
+mcp>=1.26.0,<2  # 2.x switched to httpx2 clients; app code targets the 1.x API

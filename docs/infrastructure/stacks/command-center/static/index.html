@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Command Center</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="layout">
+    <section class="panel-left">
+      <div class="panel">
+        <p id="greeting" class="greeting">Loading...</p>
+        <p id="weather"></p>
+      </div>
+      <div class="panel">
+        <h2>Care</h2>
+        <div id="care-buttons" class="btn-row"></div>
+      </div>
+      <div class="panel">
+        <h2>Focus</h2>
+        <div id="focus-active"></div>
+        <label for="focus-subject">Subject</label>
+        <input id="focus-subject" type="text" aria-label="Focus subject" style="width:100%;padding:0.5rem;margin:0.25rem 0;" />
+        <div id="focus-presets" class="btn-row"></div>
+        <button type="button" id="focus-stop">Stop session</button>
+        <h3>Today</h3>
+        <ul id="focus-today" class="list-compact"></ul>
+      </div>
+    </section>
+
+    <section class="core-wrap">
+      <div class="core" aria-label="Time and day progress">
+        <div id="core-time" class="core-time">--:--</div>
+        <div id="core-date" class="core-date"></div>
+        <div class="day-bar" aria-hidden="true"><div id="day-progress" class="day-bar-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="panel-right">
+      <div class="panel">
+        <h2>Next events</h2>
+        <ul id="calendar-list" class="list-compact"></ul>
+      </div>
+      <div class="panel">
+        <h2>Tasks</h2>
+        <ul id="tasks-list" class="list-compact"></ul>
+      </div>
+      <div class="panel">
+        <h2>Email</h2>
+        <div id="email-block"></div>
+      </div>
+      <div class="panel">
+        <h2>Finances</h2>
+        <div id="finances">-</div>
+      </div>
+    </section>
+
+    <section class="panel-bottom">
+      <div class="panel">
+        <h2>Services</h2>
+        <div id="services-grid" class="services-grid"></div>
+      </div>
+      <div class="panel">
+        <h2>AI</h2>
+        <p id="ai-panel"></p>
+        <button type="button" id="brief-btn">Brief me</button>
+      </div>
+      <div class="panel">
+        <h2>Alerts</h2>
+        <div id="alerts"></div>
+      </div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
