@@ -1,0 +1,49 @@
+# MCP hub on netcup. Path: /opt/stacks/mcp-hub/
+# Binds only to the Tailscale IP (not Traefik). Streamable HTTP via sparfenyuk/mcp-proxy.
+services:
+  mcp-hub:
+    build:
+      context: .
+      args:
+        MCP_PROXY_VERSION: v0.15.1
+    container_name: mcp-hub
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NPM_CONFIG_CACHE: /data/npm-cache
+      HOME: /home/mcp
+      # workspace-mcp (stdio, single-user legacy OAuth callback on 8000)
+      MCP_SINGLE_USER_MODE: "1"
+      WORKSPACE_MCP_CREDENTIALS_DIR: /data/google-workspace
+      WORKSPACE_MCP_PORT: "8000"
+      GOOGLE_OAUTH_REDIRECT_URI: http://localhost:8000/oauth2callback
+      OAUTHLIB_INSECURE_TRANSPORT: "1"
+    ports:
+      - "100.90.171.127:8096:8096"
+      # One-time Google Workspace OAuth: SSH tunnel 8000 from your Mac (see SETUP.md)
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data/memory:/data/memory
+      - ./data/gmail-mcp:/home/mcp/.gmail-mcp
+      - ./data/google-workspace:/data/google-workspace
+      - ./data/npm-cache:/data/npm-cache
+      - ./data/mcp-auth:/home/mcp/.mcp-auth
+      - ./servers.json:/config/servers.json:ro
+    command:
+      - --host=0.0.0.0
+      - --port=8096
+      - --allowed-host=100.90.171.127:8096
+      - --allowed-host=netcup.taild5c0d3.ts.net:8096
+      - --named-server-config=/config/servers.json
+      - --pass-environment
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'wget -q --header="Authorization: Bearer $${MCP_PROXY_AUTH_TOKEN}" -O - http://127.0.0.1:8096/status >/dev/null || exit 1',
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s

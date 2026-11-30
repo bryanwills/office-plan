@@ -109,6 +109,7 @@ nav:
           - Buzz setup on netcup: infrastructure/stacks/buzz/SETUP.md
           - Buzz agent swarm plan: infrastructure/stacks/buzz/AGENT-SWARM-PLAN.md
           - Buzz agent swarm implementation: infrastructure/stacks/buzz/implementation_plan.md
+          - MCP hub on netcup: infrastructure/stacks/mcp-hub/SETUP.md
           - OneDev setup on netcup: infrastructure/stacks/onedev/SETUP.md
           - Argo CD lab (k3d on ai-nuc): infrastructure/stacks/argocd/SETUP.md
           - Vaultwarden migration: infrastructure/stacks/vaultwarden/MIGRATION.md
