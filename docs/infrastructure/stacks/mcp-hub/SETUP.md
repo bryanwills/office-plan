@@ -101,6 +101,9 @@ chmod 600 .env && docker compose up -d --force-recreate
 
 ## (c) SimpleFIN
 
+**DISABLED 2026-11-30 at Bryan's request: balances must not be shown anywhere.** The access URL stays in `.env`, but the `simplefin` server is removed from `servers.json` (definition kept in `servers.simplefin-disabled.json`) and the command center never fetches or displays finances. To re-enable later, merge that entry back into `servers.json`, restart the hub, and re-enable the finances cache in `command-center/app/main.py` (only after Bryan asks).
+
+
 1. Open [https://beta-bridge.simplefin.org](https://beta-bridge.simplefin.org) (confirm the
    current bridge URL if this changes).
 2. Connect banks and create a **setup token** (single-use).
