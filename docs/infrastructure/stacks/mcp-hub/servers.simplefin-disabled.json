@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "simplefin": {
+      "command": "python",
+      "args": [
+        "/app/simplefin_mcp/server.py"
+      ],
+      "transportType": "stdio"
+    }
+  }
+}

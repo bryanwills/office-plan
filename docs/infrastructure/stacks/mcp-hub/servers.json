@@ -25,13 +25,6 @@
       ],
       "transportType": "stdio"
     },
-    "simplefin": {
-      "command": "python",
-      "args": [
-        "/app/simplefin_mcp/server.py"
-      ],
-      "transportType": "stdio"
-    },
     "fetch": {
       "command": "uvx",
       "args": [

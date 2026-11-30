@@ -170,20 +170,8 @@ function renderSummary(data) {
     emailEl.textContent = "Email unavailable";
   }
 
-  const fin = document.getElementById("finances");
-  if (data.finances) {
-    fin.classList.add("finances-blur");
-    if (!fin.dataset.revealed) {
-      fin.onclick = () => {
-        fin.classList.add("revealed");
-        fin.dataset.revealed = "1";
-      };
-    }
-    fin.textContent = `Total: $${Number(data.finances.total).toLocaleString()} ${data.finances.currency}`;
-  } else {
-    fin.textContent = "Finances not configured";
-    fin.classList.remove("finances-blur");
-  }
+  // Finances panel removed on purpose; balances are never displayed.
+
 
   const grid = document.getElementById("services-grid");
   grid.innerHTML = "";

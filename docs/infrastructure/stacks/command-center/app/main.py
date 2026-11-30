@@ -33,7 +33,8 @@ def build_summary() -> dict[str, Any]:
     calendar_val, _ = cache.get("calendar")
     email_val, _ = cache.get("email")
     tasks_val, _ = cache.get("tasks")
-    finances_val, _ = cache.get("finances")
+    # Finances are intentionally disabled (Bryan, 2026-11-30): never fetched, never returned.
+    finances_val = None
     services_val, _ = cache.get("services")
     ai_val, _ = cache.get("ai")
 
@@ -98,7 +99,7 @@ async def lifespan(app: FastAPI):
     cache.register("calendar", 300, google_data.fetch_calendar)
     cache.register("email", 300, google_data.fetch_email)
     cache.register("tasks", 300, google_data.fetch_tasks)
-    cache.register("finances", 1800, simplefin_data.fetch_finances)
+    # cache.register("finances", 1800, simplefin_data.fetch_finances)  # disabled: do not show balances
     cache.register("services", 60, services_check.fetch_services)
     cache.register("ai", 30, ai_status.fetch_ai)
     await cache.start(interval=15)
