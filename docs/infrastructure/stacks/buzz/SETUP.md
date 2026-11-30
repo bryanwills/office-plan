@@ -50,13 +50,21 @@ Docker's own iptables rules bypass `ufw`'s filtering for published ports.
 Verified closed after the override (`curl` to the direct port now fails;
 routing through Traefik still works, `200` on `/_liveness`).
 
-## Starting/stopping (always pass both compose files — `run.sh` doesn't know
-about the Traefik override)
+## Starting/stopping
+
+Use the netcup wrapper, never `run.sh` (upstream `run.sh` only passes `compose.yml`, which re-publishes port 3000 to the internet and breaks the domain with a 502; this happened again before 2026-11-29). The wrapper is kept in this repo as `netcup.sh` and copied to `/opt/stacks/buzz/deploy/compose/netcup.sh`:
+
 ```bash
 cd /opt/stacks/buzz/deploy/compose
-docker compose --env-file .env -f compose.yml -f compose.traefik.yml up -d
-docker compose --env-file .env -f compose.yml -f compose.traefik.yml down
+./netcup.sh up -d        # start or apply changes
+./netcup.sh ps           # status
+./netcup.sh logs -f relay
+./netcup.sh pull && ./netcup.sh up -d   # update the image
 ```
+
+It runs `docker compose -p buzz-prod --env-file .env -f compose.yml -f compose.traefik.yml "$@"`.
+
+**Verify:** `curl -s https://buzz.bryanwills.dev/health` prints `ok`, and `curl -m 5 http://152.53.82.233:3000/health` times out.
 
 ## DNS
 `buzz.bryanwills.dev` already had an A record pointing at netcup's IP before
