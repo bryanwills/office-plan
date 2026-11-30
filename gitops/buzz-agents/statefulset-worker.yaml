@@ -1,0 +1,122 @@
+# Workers need distinct Nostr identities (one BUZZ_PRIVATE_KEY per replica).
+# A Deployment with replicas > 1 would share one key if keyed off a single Secret entry.
+# StatefulSet pod names are stable (worker-0, worker-1), so the entrypoint can select worker-0 vs worker-1.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: worker
+  namespace: buzz-agents
+spec:
+  serviceName: worker
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: worker
+        app.kubernetes.io/component: builder
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: select-key
+          image: ghcr.io/bryanwills/buzz-agent-runner:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/bash
+            - -ec
+            - |
+              ordinal="${HOSTNAME##*-}"
+              src="/keys/worker-${ordinal}"
+              if [[ ! -f "${src}" ]]; then
+                echo "missing key file ${src}" >&2
+                exit 1
+              fi
+              cp "${src}" /run/buzz/private-key
+              chmod 0400 /run/buzz/private-key
+          env:
+            - name: HOSTNAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          volumeMounts:
+            - name: agent-keys
+              mountPath: /keys
+              readOnly: true
+            - name: buzz-runtime
+              mountPath: /run/buzz
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+      containers:
+        - name: harness
+          image: ghcr.io/bryanwills/buzz-agent-runner:latest
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: buzz-agents-config
+          env:
+            # TODO: same owner / allowlist gate as chief-of-staff (buzz-acp README: owner-only drops inbound until owner resolves).
+            - name: BUZZ_AGENT_ROLE
+              value: worker
+            - name: BUZZ_PERSONA_FILE
+              value: /etc/buzz/persona/worker.md
+            - name: BUZZ_PRIVATE_KEY_FILE
+              value: /run/buzz/private-key
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: tmp
+              mountPath: /tmp
+            - name: persona
+              mountPath: /etc/buzz/persona
+              readOnly: true
+            - name: buzz-runtime
+              mountPath: /run/buzz
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+      volumes:
+        - name: workspace
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: buzz-runtime
+          emptyDir: {}
+        - name: persona
+          configMap:
+            name: buzz-personas
+            items:
+              - key: worker.md
+                path: worker.md
+        - name: agent-keys
+          projected:
+            sources:
+              - secret:
+                  name: buzz-agent-keys
+                  items:
+                    - key: worker-0
+                      path: worker-0
+                    - key: worker-1
+                      path: worker-1
