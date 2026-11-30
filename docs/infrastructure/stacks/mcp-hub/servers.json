@@ -2,15 +2,13 @@
   "mcpServers": {
     "memory": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-memory"],
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ],
       "env": {
         "MEMORY_FILE_PATH": "/data/memory/memory.json"
       },
-      "transportType": "stdio"
-    },
-    "gmail": {
-      "command": "npx",
-      "args": ["-y", "@gongrzhe/server-gmail-autoauth-mcp"],
       "transportType": "stdio"
     },
     "google": {
@@ -29,17 +27,23 @@
     },
     "simplefin": {
       "command": "python",
-      "args": ["/app/simplefin_mcp/server.py"],
+      "args": [
+        "/app/simplefin_mcp/server.py"
+      ],
       "transportType": "stdio"
     },
     "fetch": {
       "command": "uvx",
-      "args": ["mcp-server-fetch"],
+      "args": [
+        "mcp-server-fetch"
+      ],
       "transportType": "stdio"
     },
     "time": {
       "command": "uvx",
-      "args": ["mcp-server-time"],
+      "args": [
+        "mcp-server-time"
+      ],
       "transportType": "stdio"
     }
   }

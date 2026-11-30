@@ -32,15 +32,7 @@ sed -i "s/^MCP_PROXY_AUTH_TOKEN=.*/MCP_PROXY_AUTH_TOKEN=${TOKEN}/" .env
 chmod 600 .env
 ```
 
-Gmail MCP tokens (Hermes already uses these on the VPS):
-
-```bash
-mkdir -p /opt/stacks/mcp-hub/data/gmail-mcp
-cp /home/bryan/.gmail-mcp/gcp-oauth.keys.json \
-   /home/bryan/.gmail-mcp/credentials.json \
-   /opt/stacks/mcp-hub/data/gmail-mcp/
-chmod 600 /opt/stacks/mcp-hub/data/gmail-mcp/*
-```
+Gmail is served by the `google` server (workspace-mcp). The separate `gmail` server (`@gongrzhe/server-gmail-autoauth-mcp`) was removed on 2026-11-30: its token was dead and it duplicated `google`.
 
 Build and start:
 
@@ -69,48 +61,43 @@ curl -fsS -H "Authorization: Bearer ${TOKEN}" \
   http://100.90.171.127:8096/servers/time/mcp
 ```
 
-## (b) Google Drive / Calendar / Docs / Sheets / Tasks (`google` server)
+## (b) Google (Gmail, Drive, Calendar, Docs, Sheets, Tasks via the `google` server)
 
-Project: **ai-development-500401** (same Desktop OAuth client as Gmail MCP).
+**Status 2026-11-30:** done and working for `bryanwi09@gmail.com`. Credentials live in `/opt/stacks/mcp-hub/data/google-workspace/bryanwi09@gmail.com.json` (never commit).
 
-1. In [Google Cloud Console](https://console.cloud.google.com/apis/library?project=ai-development-500401),
-   enable: Google Drive, Calendar, Docs, Sheets, Tasks, and People APIs (Contacts is bundled with People).
+What actually ran, in order. Steps 1, 2 and 5 run **on netcup** (`ssh 152.53.82.233`); steps 3 and 4 run **on the Mac**.
 
-2. **OAuth consent screen**: add scopes for those APIs. Keep the app in **Testing** with
-   `bryanwi09@gmail.com` as a test user.
-
-   **Tradeoff**: Testing-mode refresh tokens expire after **7 days** unless you publish the app.
-   Publishing as an **internal** or unverified production app removes the 7-day limit but
-   may require admin review for sensitive scopes. For a single-user hub, publishing to
-   production with only yourself as a user is the usual fix.
-
-3. Reuse the Desktop client from `gcp-oauth.keys.json` (do not print secrets):
+1. Load the existing Desktop OAuth client (project `ai-development-500401`, shared with Hermes) into `.env` without printing it:
 
 ```bash
-jq -r '
-  .installed | "GOOGLE_OAUTH_CLIENT_ID=\(.client_id)\nGOOGLE_OAUTH_CLIENT_SECRET=\(.client_secret)"
-' /opt/stacks/mcp-hub/data/gmail-mcp/gcp-oauth.keys.json >> /opt/stacks/mcp-hub/.env
-echo 'USER_GOOGLE_EMAIL=bryanwi09@gmail.com' >> /opt/stacks/mcp-hub/.env
-chmod 600 /opt/stacks/mcp-hub/.env
-docker compose -f /opt/stacks/mcp-hub/docker-compose.yml up -d
+cd /opt/stacks/mcp-hub && python3 - <<'PY'
+import json, re
+c = json.load(open("/home/bryan/.gmail-mcp/gcp-oauth.keys.json"))["installed"]
+env = open(".env").read()
+for k, v in {"GOOGLE_OAUTH_CLIENT_ID": c["client_id"], "GOOGLE_OAUTH_CLIENT_SECRET": c["client_secret"], "USER_GOOGLE_EMAIL": "bryanwi09@gmail.com"}.items():
+    env = re.sub(rf"^{k}=.*$", f"{k}={v}", env, flags=re.M) if re.search(rf"^{k}=", env, re.M) else env + f"\n{k}={v}\n"
+open(".env", "w").write(env)
+PY
+chmod 600 .env && docker compose up -d --force-recreate
 ```
 
-4. **One-time login** (stdio OAuth callback on port 8000 inside the container):
-
-On the Mac, in one terminal:
+2. Ask the `google` server for a login link (prints the Google URL):
 
 ```bash
-ssh -L 8000:127.0.0.1:8000 bryan@152.53.82.233
+./mcp-call.sh google start_google_auth '{"service_name":"Google Drive","user_google_email":"bryanwi09@gmail.com"}'
 ```
 
-Trigger auth from Nexus or any MCP client: call any `google` tool, or a
-`start_google_auth`-style tool if exposed. Open the printed URL on the Mac, approve with
-`bryanwi09@gmail.com`. Tokens land in `/opt/stacks/mcp-hub/data/google-workspace/`.
+3. On the Mac, open a tunnel to the callback (leave it running): `ssh -L 8000:127.0.0.1:8000 152.53.82.233`
+4. Open the URL from step 2 in the Mac browser, sign in, accept the "unverified app" warning (Advanced, then continue), select all scopes. The page says authentication succeeded.
+5. Verify: `ls data/google-workspace/` shows `bryanwi09@gmail.com.json`, and `./mcp-call.sh google list_calendars '{"user_google_email":"bryanwi09@gmail.com"}'` returns calendars.
 
-Verify: list Drive files via a `google` tool.
+**Why the hub uses host networking:** workspace-mcp's OAuth callback listens on `localhost:8000` inside its process. A published Docker port cannot reach a loopback-only listener, so the container runs with `network_mode: host` and mcp-proxy binds to the Tailscale IP only.
 
-Compose already sets `GOOGLE_OAUTH_REDIRECT_URI=http://localhost:8000/oauth2callback`,
-`WORKSPACE_MCP_PORT=8000`, `MCP_SINGLE_USER_MODE=1`, and `WORKSPACE_MCP_CREDENTIALS_DIR=/data/google-workspace`.
+**Keep it from expiring:** in Google Cloud Console (project `ai-development-500401`), Google Auth Platform, Audience: if Publishing status is "Testing", refresh tokens expire after 7 days (this is what broke the older Gmail token with `invalid_grant`). Click "Publish app" to move it to "In production". Personal use with an unverified app is fine; you will keep seeing the warning screen at login only.
+
+**Enabled APIs needed** (Google Auth Platform does not enable them for you): APIs and Services, Library: Gmail API, Google Drive API, Google Calendar API, Google Docs API, Google Sheets API, Tasks API. If a tool returns "API has not been used in project ... or it is disabled", enable that API and retry.
+
+`mcp-call.sh` (in this folder and on netcup) calls any hub tool from the shell: `./mcp-call.sh <server> --list` or `./mcp-call.sh <server> <tool> '<json-args>'`.
 
 ## (c) SimpleFIN
 

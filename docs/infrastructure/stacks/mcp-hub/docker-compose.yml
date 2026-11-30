@@ -19,29 +19,28 @@ services:
       WORKSPACE_MCP_PORT: "8000"
       GOOGLE_OAUTH_REDIRECT_URI: http://localhost:8000/oauth2callback
       OAUTHLIB_INSECURE_TRANSPORT: "1"
-    ports:
-      - "100.90.171.127:8096:8096"
-      # One-time Google Workspace OAuth: SSH tunnel 8000 from your Mac (see SETUP.md)
-      - "127.0.0.1:8000:8000"
+    # Host networking: mcp-proxy binds only to the Tailscale IP, and the Google OAuth
+    # callback (which listens on localhost:8000 inside workspace-mcp) is then reachable
+    # through an SSH tunnel to the host. Published ports cannot reach a loopback-only listener.
+    network_mode: host
     volumes:
       - ./data/memory:/data/memory
-      - ./data/gmail-mcp:/home/mcp/.gmail-mcp
       - ./data/google-workspace:/data/google-workspace
       - ./data/npm-cache:/data/npm-cache
       - ./data/mcp-auth:/home/mcp/.mcp-auth
       - ./servers.json:/config/servers.json:ro
     command:
-      - --host=0.0.0.0
+      - --host=100.90.171.127
       - --port=8096
       - --allowed-host=100.90.171.127:8096
-      - --allowed-host=netcup.taild5c0d3.ts.net:8096
+      - --allowed-host=netcup-gateway.taild5c0d3.ts.net:8096
       - --named-server-config=/config/servers.json
       - --pass-environment
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          'wget -q --header="Authorization: Bearer $${MCP_PROXY_AUTH_TOKEN}" -O - http://127.0.0.1:8096/status >/dev/null || exit 1',
+          'wget -q --header="Authorization: Bearer $${MCP_PROXY_AUTH_TOKEN}" -O - http://100.90.171.127:8096/status >/dev/null || exit 1',
         ]
       interval: 30s
       timeout: 10s
