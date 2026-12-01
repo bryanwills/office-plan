@@ -151,6 +151,92 @@ gh auth status
 
 Tailscale must allow workspace containers to reach ai-nuc tailnet IPs (`100.73.71.29`).
 
+## Kubernetes workspaces on littlecreek
+
+Coder on netcup can provision workspaces on the **littlecreek** k3s cluster (`https://100.85.240.30:6443`, reachable from the Coder container over Tailscale). Docker-based `devcontainer-workspace` remains the default; `kubernetes-devcontainer` is for cluster rehearsal and eventual AKS parity.
+
+### 1. GitOps on littlecreek
+
+After this repo is pushed, Argo CD **root** picks up `gitops/argocd/apps/coder-workspaces.yaml` and syncs `gitops/coder-workspaces`:
+
+- Namespace `coder-workspaces`, SA `coder`, Role (Pods, PVCs, Deployments, etc.), RoleBinding
+- Long-lived token Secret `coder-token` (populated by the cluster; no token in git)
+- ResourceQuota (12 CPU request, 24Gi memory request, 20 PVCs) and LimitRange defaults (250m CPU, 512Mi memory requests)
+
+Confirm in Argo: application **coder-workspaces** is Healthy.
+
+### 2. Kubeconfig for Coder
+
+On **littlecreek** as root (after the Secret has data):
+
+```bash
+/opt/stacks/coder/scripts/make-kubeconfig.sh /root/coder-littlecreek.kubeconfig
+# or copy scripts from the repo first:
+# bash docs/infrastructure/stacks/coder/scripts/make-kubeconfig.sh /root/coder-littlecreek.kubeconfig
+```
+
+Copy to netcup (example):
+
+```bash
+scp little-creek:/root/coder-littlecreek.kubeconfig netcup-gateway:/opt/stacks/coder/data/kube/config
+ssh netcup-gateway 'chmod 600 /opt/stacks/coder/data/kube/config'
+```
+
+`docker-compose.yml` mounts that file read-only at `/home/coder/.kube/config` inside the Coder container.
+
+### 3. Import workspace images on littlecreek
+
+Build on netcup (or anywhere), stream into k3s containerd:
+
+```bash
+docker save nexus-dev-base:latest | ssh little-creek 'k3s ctr images import -'
+```
+
+Envbuilder pulls from `ghcr.io/coder/envbuilder:v1.3.0` on first use, or pre-pull on the node if you prefer.
+
+### 4. Push the Kubernetes template
+
+On netcup:
+
+```bash
+cd /opt/stacks/coder
+rsync or pull templates/kubernetes-devcontainer/
+coder templates push kubernetes-devcontainer -d templates/kubernetes-devcontainer --yes
+coder templates list | grep kubernetes-devcontainer
+```
+
+Ensure the template uses provisioner type **kubernetes** and Terraform defaults `use_kubeconfig=true`, `namespace=coder-workspaces`.
+
+### 5. Create and verify
+
+```bash
+coder create k8s-test --template kubernetes-devcontainer
+# optional repo:
+coder create k8s-office --template kubernetes-devcontainer \
+  --parameter repo_url=https://github.com/bryanwills/office-plan
+```
+
+From the workspace shell:
+
+```bash
+curl -fsS http://100.73.71.29:11434/api/tags | head
+curl -fsS "http://100.73.71.29:8888/search?q=test&format=json" | head -c 200
+```
+
+On littlecreek:
+
+```bash
+sudo k3s kubectl -n coder-workspaces get pods,pvc
+```
+
+### Stateful PVC note
+
+Kubernetes workspaces use **two PVCs per workspace** (`local-path` on littlecreek). That is intentional: home dirs, `gh` auth, and clones must survive Pod restarts. Platform workloads may stay stateless; dev workspaces are not. On AKS, use Azure Disk CSI PVCs with the same template and a managed storage class.
+
+### Built-in starter template pitfalls
+
+Do not rely on Coder's generic Kubernetes starter without a kubeconfig: you will see **Invalid attribute in provider configuration**. This repo's template sets `config_path` from `use_kubeconfig`. The starter may also pull paid AI modules (Claude Code, Codex); this template includes only code-server, VS Code Desktop, and Cursor, with Ollama env vars for local AI.
+
 ## Troubleshooting
 
 | Symptom | Check |
