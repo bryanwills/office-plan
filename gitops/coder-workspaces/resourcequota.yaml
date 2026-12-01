@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: coder-workspaces-quota
+  namespace: coder-workspaces
+  labels:
+    app.kubernetes.io/part-of: coder-workspaces
+spec:
+  hard:
+    requests.cpu: "12"
+    requests.memory: 24Gi
+    persistentvolumeclaims: "20"
