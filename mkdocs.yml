@@ -109,6 +109,7 @@ nav:
           - Buzz setup on netcup: infrastructure/stacks/buzz/SETUP.md
           - Buzz agent swarm plan: infrastructure/stacks/buzz/AGENT-SWARM-PLAN.md
           - Buzz agent swarm implementation: infrastructure/stacks/buzz/implementation_plan.md
+          - Coder dev workspaces: infrastructure/stacks/coder/SETUP.md
           - MCP hub on netcup: infrastructure/stacks/mcp-hub/SETUP.md
           - Command center on netcup: infrastructure/stacks/command-center/SETUP.md
           - OneDev setup on netcup: infrastructure/stacks/onedev/SETUP.md

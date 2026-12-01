@@ -1,0 +1,43 @@
+# Coder control plane on netcup. Path: /opt/stacks/coder/
+# Listen on loopback only; publish with Tailscale serve (see SETUP.md).
+services:
+  coder:
+    image: ghcr.io/coder/coder:v2.38.11
+    container_name: coder
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:7080:7080"
+    group_add:
+      - "982"
+    environment:
+      CODER_HTTP_ADDRESS: "0.0.0.0:7080"
+      CODER_ACCESS_URL: ${CODER_ACCESS_URL}
+      CODER_PG_CONNECTION_URL: ${CODER_PG_CONNECTION_URL}
+      CODER_TELEMETRY_ENABLE: "false"
+      CODER_UPDATE_CHECK: "false"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data/coder:/home/coder/.config
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: postgres:17-alpine
+    container_name: coder-database
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5

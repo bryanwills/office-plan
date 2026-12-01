@@ -1,0 +1,15 @@
+name: Nexus Local Config
+version: 0.0.1
+schema: v1
+
+models:
+  - name: Qwen3.8 Coder (Ollama)
+    provider: ollama
+    model: qwen3.8:27b
+    apiBase: http://100.73.71.29:11434
+  - name: Qwen3.5 Fast (Ollama)
+    provider: ollama
+    model: qwen3.5:9b
+    apiBase: http://100.73.71.29:11434
+
+defaultModel: Qwen3.8 Coder (Ollama)
