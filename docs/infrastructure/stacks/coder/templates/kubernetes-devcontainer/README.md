@@ -1,22 +1,57 @@
-# Kubernetes devcontainer (future)
+# Kubernetes devcontainer (littlecreek)
 
-This Coder stack runs on the netcup Docker socket today. The rehearsal path for
-AKS-style workloads is the official [kubernetes-devcontainer](https://github.com/coder/coder/tree/main/examples/templates/kubernetes-devcontainer)
-template on the **littlecreek** k3s cluster (`littlecreek`).
+Coder template for workspace Pods on the **littlecreek** k3s cluster. The control plane stays on netcup Docker; the **kubernetes** provisioner uses a mounted `~/.kube/config` scoped to namespace `coder-workspaces`.
 
-## Why not now
+Based on the official [kubernetes-devcontainer](https://github.com/coder/coder/tree/main/examples/templates/kubernetes-devcontainer) example, adapted for:
 
-- Stateful workspace home directories need a **ReadWriteOnce PVC** per workspace.
-  Plan storage class, backups, and volume retention before cutover.
-- The control plane would move off netcup or become multi-provisioner; that is a
-  deliberate migration, not a compose tweak.
+- `use_kubeconfig = true` and `namespace = coder-workspaces` (template variables)
+- `local-path` PVCs for `/workspaces` and `/home/coder`
+- `nexus-dev-base:latest` fallback (`imagePullPolicy: IfNotPresent`) imported into k3s containerd
+- `ghcr.io/coder/envbuilder:v1.3.0` when `repo_url` is set
+- Local Ollama / SearXNG env (no Coder registry paid AI modules)
+- code-server, VS Code Desktop, and Cursor modules only (pinned versions in `main.tf`)
 
-## When ready
+## Network (Tailscale)
 
-1. Install or upgrade Coder provisioner credentials for littlecreek.
-2. Push `kubernetes-devcontainer` (or a fork of this repo's template) with envbuilder
-   and the same `nexus-dev-base` fallback image imported into the cluster registry.
-3. Mirror Tailscale or internal ingress so workspace agents can reach Ollama and SearXNG
-   on the tailnet.
+Workspace Pods use the node's network path for egress. **littlecreek** is on Tailscale, so agents can reach tailnet services (for example `100.73.71.29` for Ollama and SearXNG) without extra CNI plugins. Coder agents connect back to the netcup dashboard URL over Tailscale.
 
-**Status:** documented only. Nothing deployed on littlecreek yet.
+## Prerequisites on littlecreek
+
+1. Argo CD syncs `gitops/coder-workspaces` (RBAC SA, quota, token Secret).
+2. Import the fallback image:
+
+   ```bash
+   docker save nexus-dev-base:latest | ssh little-creek 'k3s ctr images import -'
+   ```
+
+3. Optional later: pull envbuilder and dev-base from GHCR instead of manual import.
+
+## Prerequisites on netcup
+
+1. Kubeconfig at `/opt/stacks/coder/data/kube/config` (see `SETUP.md`).
+2. Compose mount: `./data/kube/config:/home/coder/.kube/config:ro`
+3. Coder provisioner: **kubernetes** with external clusters allowed if required by your Coder version.
+
+## Push template
+
+```bash
+cd /opt/stacks/coder
+coder templates push kubernetes-devcontainer -d templates/kubernetes-devcontainer --yes
+```
+
+Set template Terraform variables on first push if needed:
+
+- `use_kubeconfig` = `true`
+- `namespace` = `coder-workspaces`
+
+## Create a workspace
+
+```bash
+coder create k8s-sandbox --template kubernetes-devcontainer
+coder create k8s-app --template kubernetes-devcontainer \
+  --parameter repo_url=https://github.com/bryanwills/office-plan
+```
+
+## Stateful PVC tradeoff
+
+Each workspace owns two ReadWriteOnce PVCs. That is stateful by design (home, git creds, clones). On littlecreek, `local-path` binds to node disk. On AKS, map the same pattern to Azure Disk CSI with backup and retention policies. This does not violate a stateless *application* tier principle; it acknowledges that dev environments are inherently stateful.
