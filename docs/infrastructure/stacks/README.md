@@ -18,6 +18,7 @@ Real secrets live in server-side `.env` files only. This repo may contain
 | Nginx + php-fpm | bryanwills.dev + bigbraincoding.com | [MIGRATION](nginx/MIGRATION.md) |
 | Vaultwarden | Bitwarden-compatible vault | [MIGRATION](vaultwarden/MIGRATION.md) |
 | Hashicorp Vault | secrets engine (`keys.bryanwills.dev`) | [MIGRATION](hashicorp/MIGRATION.md) |
+| Coder | Tailscale dev workspaces (`netcup-gateway…:10443`) | [SETUP](coder/SETUP.md) |
 | Buzz | agentic workspace (`buzz.bryanwills.dev`) | [SETUP](buzz/SETUP.md) |
 | Ollama HTTPS | `ollama.bryanwills.org` → Tailscale NUC | [dynamic/ollama.yml](traefik/dynamic/ollama.yml), [guide](../ollama-public-https.md) |
 | OneDev | git + issues + CI (`onedev.bryanwills.dev`) | [SETUP](onedev/SETUP.md) |
