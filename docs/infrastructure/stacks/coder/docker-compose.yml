@@ -1,5 +1,6 @@
 # Coder control plane on netcup. Path: /opt/stacks/coder/
-# Listen on loopback only; publish with Tailscale serve (see SETUP.md).
+# Reached at https://code.bryanwills.dev through Traefik (Tailscale-only allowlist, traefik-coder.yml)
+# and at https://netcup-gateway.taild5c0d3.ts.net:10443 via Tailscale serve. Loopback port kept for serve.
 services:
   coder:
     image: ghcr.io/coder/coder:v2.38.11
@@ -19,6 +20,9 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./data/coder:/home/coder/.config
       - ./data/kube/config:/home/coder/.kube/config:ro
+    networks:
+      - default
+      - proxy
     depends_on:
       database:
         condition: service_healthy
@@ -42,3 +46,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+networks:
+  proxy:
+    external: true
