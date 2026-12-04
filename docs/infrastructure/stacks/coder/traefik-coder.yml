@@ -1,0 +1,35 @@
+# Copy to /opt/stacks/traefik/dynamic/coder.yml
+# code.bryanwills.dev -> Coder. Public DNS stays on netcup's public IP so Let's Encrypt
+# (TLS-ALPN) can renew; tailnet clients resolve the name to 100.90.171.127 via split DNS
+# (Pi-hole), so their traffic arrives over Tailscale and passes the allowlist. Everyone else gets 403.
+http:
+  routers:
+    coder-http:
+      rule: "Host(`code.bryanwills.dev`)"
+      entryPoints: [web]
+      middlewares: [coder-tailscale-only, coder-https]
+      service: coder
+    coder-secure:
+      rule: "Host(`code.bryanwills.dev`)"
+      entryPoints: [websecure]
+      middlewares: [coder-tailscale-only]
+      service: coder
+      tls:
+        certResolver: letsencrypt
+
+  middlewares:
+    coder-https:
+      redirectScheme: {scheme: https}
+    coder-tailscale-only:
+      ipAllowList:
+        sourceRange:
+          - "100.64.0.0/10"        # tailnet
+          - "fd7a:115c:a1e0::/48"  # tailnet IPv6
+          - "172.16.0.0/12"        # Docker workspaces on netcup (hairpin)
+          - "38.45.65.66/32"       # littlecreek public IP: Kubernetes workspace agents
+
+  services:
+    coder:
+      loadBalancer:
+        servers:
+          - url: "http://coder:7080"
