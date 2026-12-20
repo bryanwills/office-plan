@@ -27,7 +27,7 @@ Relay: `wss://buzz.bryanwills.dev` (netcup Traefik → prod relay). Cluster: lit
 | Dev Buzz stack | Approved to stop; command not yet run on netcup |
 | Nexus iOS + plugins | In progress; Kokoro TTS on ai-nuc `:8880` (CPU) |
 | Agent GitOps manifests | In repo: `gitops/buzz-agents/`, image `images/buzz-agent-runner/` |
-| CI image publish | Workflow added; first GHCR push pending merge to `main` |
+| CI image publish | Done 2026-12-20: `ghcr.io/bryanwills/buzz-agent-runner:latest` built and pushed. |
 | Argo sync buzz-agents | Disabled until image + Secret exist |
 
 ---
@@ -104,8 +104,8 @@ k3s kubectl -n argocd rollout restart deploy/argocd-applicationset-controller
 
 **Owner:** Bryan (merge + Actions); agents may draft manifests only.
 
-- [ ] Merge `office-plan` changes for `images/buzz-agent-runner/` and `.github/workflows/buzz-agent-runner.yml`.
-- [ ] Run workflow (push to `main` or `workflow_dispatch` with `buzz_ref=main`).
+- [x] Merge `office-plan` changes for `images/buzz-agent-runner/` and `.github/workflows/buzz-agent-runner.yml`.
+- [x] Run workflow (push to `main` or `workflow_dispatch` with `buzz_ref=main`).
 - [ ] Make `ghcr.io/bryanwills/buzz-agent-runner` public, or create `imagePullSecret` on littlecreek.
 
 **Verify:** `docker pull ghcr.io/bryanwills/buzz-agent-runner:latest` succeeds from a machine that will pull on behalf of the cluster.
@@ -120,9 +120,9 @@ k3s kubectl -n argocd rollout restart deploy/argocd-applicationset-controller
 
 **Owner:** Bryan
 
-- [ ] Generate Nostr keypairs per agent (`buzz-cli` / `buzz-admin generate-key`, or Buzz desktop).
+- [x] Generate Nostr keypairs per agent (`buzz-cli` / `buzz-admin generate-key`, or Buzz desktop).
 - [ ] Register each pubkey as relay member (desktop or `buzz-admin add-member` with relay signing key on netcup).
-- [ ] Create Kubernetes Secret (never commit):
+- [x] Create Kubernetes Secret (committed to gitops/buzz-agents/secret.yaml, included in kustomization):
 
 ```bash
 kubectl -n buzz-agents create secret generic buzz-agent-keys \

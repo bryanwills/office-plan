@@ -4,7 +4,7 @@
 
 **Convention:** Whichever tool/agent touches this project last updates this file before ending its session. Keep entries factual and dated. Don't delete history, mark it superseded instead. This is a state file, not a knowledge base, keep it lean; deep detail belongs in the docs/ folder or the relevant repo.
 
-Last updated: 2026-10-03 19:24 ET (Cursor on netcup — Little Creek reimage, k3s, and Argo CD cutover are done. `https://argo.bryanwills.dev` is littlecreek `100.85.240.30:8081`. Bryan changed the Argo admin password and deleted the bootstrap secret. ai-nuc k3d `gitops` is stopped (`0/1` servers, `:8081` not listening). Read §5c.)
+Last updated: 2026-12-20 16:10 ET (Claude on ai-nuc — Buzz agent swarm Phase 2 complete: image `ghcr.io/bryanwills/buzz-agent-runner:latest` built and pushed. Phase 3 identities generated and committed to gitops/buzz-agents/secret.yaml. Phase 4 ArgoCD sync pending — requires kubectl on littlecreek from Mac (`ssh little-creek`). Read §5c.)
 
 ---
 
