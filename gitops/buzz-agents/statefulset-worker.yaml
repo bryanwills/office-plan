@@ -84,6 +84,10 @@ spec:
             - name: buzz-runtime
               mountPath: /run/buzz
               readOnly: true
+            - name: config
+              mountPath: /etc/buzz/channels.json
+              subPath: channels.json
+              readOnly: true
           resources:
             requests:
               cpu: 100m
@@ -110,6 +114,12 @@ spec:
             items:
               - key: worker.md
                 path: worker.md
+        - name: config
+          configMap:
+            name: buzz-agents-config
+            items:
+              - key: channels.json
+                path: channels.json
         - name: agent-keys
           projected:
             sources:

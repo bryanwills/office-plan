@@ -48,6 +48,10 @@ spec:
             - name: persona
               mountPath: /etc/buzz/persona
               readOnly: true
+            - name: config
+              mountPath: /etc/buzz/channels.json
+              subPath: channels.json
+              readOnly: true
           resources:
             requests:
               cpu: 100m
@@ -72,3 +76,9 @@ spec:
             items:
               - key: chief-of-staff.md
                 path: chief-of-staff.md
+        - name: config
+          configMap:
+            name: buzz-agents-config
+            items:
+              - key: channels.json
+                path: channels.json
