@@ -18,7 +18,7 @@ if [[ -n "${BUZZ_PERSONA_FILE:-}" && -f "${BUZZ_PERSONA_FILE}" ]]; then
   echo "entrypoint: persona file set: ${BUZZ_PERSONA_FILE}"
 fi
 
-echo "entrypoint: starting buzz agent with key ending in ${BUZZ_PRIVATE_KEY: -8}"
+echo "entrypoint: starting buzz agent process with key ending in ${BUZZ_PRIVATE_KEY: -8}"
 
-# Run as buzz agent - listen for messages and execute tasks
-exec buzz agents run "$@"
+# Run the Python agent loop that uses buzz-cli for relay communication
+exec python3 /usr/local/bin/buzz-agent.py "$@"

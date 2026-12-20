@@ -42,7 +42,8 @@ RUN groupadd --gid "${RUNTIME_GID}" agent \
 COPY --from=builder /src/buzz/target/release/buzz /usr/local/bin/buzz
 
 COPY entrypoint.sh /usr/local/bin/buzz-agent-runner-entrypoint
-RUN chmod 0755 /usr/local/bin/buzz-agent-runner-entrypoint
+COPY agent.py /usr/local/bin/buzz-agent.py
+RUN chmod 0755 /usr/local/bin/buzz-agent-runner-entrypoint /usr/local/bin/buzz-agent.py
 
 ENV HOME=/home/agent
 WORKDIR /workspace
