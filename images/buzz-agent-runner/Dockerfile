@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Multi-stage image: block/buzz agent toolchain for littlecreek k3s (buzz-acp -> buzz-agent).
+# Buzz agent toolchain: builds buzz-cli (the 'buzz' binary) for agent workloads.
 
 ARG RUST_VERSION=1.98.1
 FROM rust:${RUST_VERSION}-bookworm AS builder
@@ -17,8 +17,8 @@ RUN git clone --depth 1 --branch "${BUZZ_REF}" "${BUZZ_REPO}" buzz \
   || git clone --depth 1 "${BUZZ_REPO}" buzz
 
 WORKDIR /src/buzz
-# rust-toolchain.toml in the repo pins channel 1.98.1; image ARG should match.
-RUN cargo build --release -p buzz-acp -p buzz-agent -p buzz-cli -p buzz-dev-mcp
+# buzz-cli is the sole agent-facing binary; workspace toolchain.toml pins channel.
+RUN cargo build --release -p buzz-cli
 
 FROM debian:bookworm-slim AS runtime
 
@@ -39,11 +39,7 @@ ARG RUNTIME_GID=10001
 RUN groupadd --gid "${RUNTIME_GID}" agent \
   && useradd --uid "${RUNTIME_UID}" --gid "${RUNTIME_GID}" --create-home --home-dir /home/agent --shell /bin/bash agent
 
-COPY --from=builder /src/buzz/target/release/buzz-acp \
-  /src/buzz/target/release/buzz-agent \
-  /src/buzz/target/release/buzz \
-  /src/buzz/target/release/buzz-dev-mcp \
-  /usr/local/bin/
+COPY --from=builder /src/buzz/target/release/buzz /usr/local/bin/buzz
 
 COPY entrypoint.sh /usr/local/bin/buzz-agent-runner-entrypoint
 RUN chmod 0755 /usr/local/bin/buzz-agent-runner-entrypoint
