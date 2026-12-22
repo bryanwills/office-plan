@@ -124,6 +124,11 @@ nav:
           - Thunderbolt eGPU troubleshooting guide: infrastructure/eGPU/thunderbolt-egpu-troubleshooting-guide.md
           - Connection status report (2026-09-11): infrastructure/eGPU/connection-status-20260911.md
           - Remote access setup: infrastructure/eGPU/remote-access-setup.md
+  - Assistant (Nexus):
+      - Merge plan (OpenJarvis + Nexus): assistant/index.md
+      - Honcho key and chat sync: assistant/honcho-key-and-sync.md
+      - Ingestion pipelines: assistant/ingestion-pipelines.md
+      - Sources: assistant/sources.md
   - Equipment:
       - Equipment List: equipment/index.md
       - AMD AI Dev/NAS PC Build Plan: equipment/build-plan.md
