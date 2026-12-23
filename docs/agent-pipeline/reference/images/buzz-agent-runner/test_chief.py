@@ -84,4 +84,25 @@ say("overnight on"); print(POSTS[-1])
 # failure path
 chief.dispatch(); finish("plan", {"status":"error","error":"ollama down"}); print(POSTS[-1]); assert chief.project("P0002")["state"]=="blocked"
 say("retry P0002"); print(chief.project("P0002")["state"])
+
+# --- lanes: Nexus and MealForge run in parallel; a second Nexus idea waits for the Nexus lane ---
+say("resume")
+for pid in ("P0001", "P0002"):
+    chief.db().execute("UPDATE projects SET state='done' WHERE id=?", (pid,))
+chief.db().execute("UPDATE jobs SET state='done' WHERE state='running'")
+JOBS.clear()
+say("idea: nexus voice fix\nrepo: bryanwills/NexusAssistant")
+say("idea: mealforge pantry\nrepo: bryanwills/mealforge")
+say("idea: nexus second idea\nrepo: bryanwills/nexusassistant")
+chief.dispatch()
+running = [r["project"] for r in chief.db().execute("SELECT project FROM jobs WHERE state='running'")]
+print("lanes running:", running)
+assert sorted(running) == ["P0003", "P0004"], running   # one per lane, P0005 waits behind P0003
+assert chief.lane_of(chief.project("P0005")) == "nexus"
+# --- quiet hours: enabled window blocks new heavy Jobs unless overnight is on ---
+d = yaml.safe_load(open("sched.yaml")); d["quiet_hours"].update(enabled=True, start="00:00", end="23:59")
+open("sched.yaml", "w").write(yaml.safe_dump(d))
+say("overnight off")
+assert chief.schedule_allows("build") == (False, "light")
+say("overnight on"); assert chief.schedule_allows("build")[0] is True
 print("ALL OK")

@@ -18,7 +18,7 @@ Outside facts the build plan rests on. Read on 2026-12-22 and 2026-12-23 unless 
 | 12 | [vercel-labs/skills README](https://raw.githubusercontent.com/vercel-labs/skills/HEAD/README.md) | `npx skills add`, `list`, `-g` for user-wide installs; `skills-lock.json`; project installs to `.agents/skills/<name>`. |
 | 13 | [skills CLI options](https://www.mintlify.com/vercel-labs/skills/api/cli-options) | `skills experimental_install` restores from `skills-lock.json`; `-y` for unattended installs. |
 | 14 | [Ollama context length](https://docs.ollama.com/context-length) | Default context by VRAM (24 to 48 GiB gets 32k); agents and coding tools need at least 64000; check with `ollama ps`. |
-| 15 | [Ollama FAQ](https://docs.ollama.com/faq) | `OLLAMA_NUM_PARALLEL` (default 1), `OLLAMA_MAX_LOADED_MODELS`, `OLLAMA_MAX_QUEUE`, `OLLAMA_FLASH_ATTENTION`, `OLLAMA_KV_CACHE_TYPE` (`q8_0`), set with `systemctl edit ollama.service`. |
+| 15 | [Ollama FAQ](https://docs.ollama.com/faq) | Memory scales with `OLLAMA_NUM_PARALLEL` * `OLLAMA_CONTEXT_LENGTH`; queued requests are processed in order; `OLLAMA_NUM_PARALLEL` (default 1), `OLLAMA_MAX_LOADED_MODELS`, `OLLAMA_MAX_QUEUE`, `OLLAMA_FLASH_ATTENTION`, `OLLAMA_KV_CACHE_TYPE` (`q8_0`), set with `systemctl edit ollama.service`. |
 | 16 | [OpenCode issue 25352](https://github.com/anomalyco/opencode/issues/25352) (stored copy 2026-09-27) | Small local models (qwen3.5 9B and 4B) stall on tool calls in OpenCode. Supports using the 27B for real work. |
 | 17 | [Kubernetes Jobs](https://kubernetes.io/docs/concepts/workloads/controllers/job/) | `suspend`, `backoffLimit`, `activeDeadlineSeconds` (wins over backoffLimit), `ttlSecondsAfterFinished`. |
 | 18 | [Kubernetes CronJobs](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) | Considered for scheduling (has `timeZone`); not used, because the chief needs queue state anyway. |
@@ -36,5 +36,7 @@ Outside facts the build plan rests on. Read on 2026-12-22 and 2026-12-23 unless 
   `docs/infrastructure/searxng-ai-nuc.md` (SearXNG on `100.73.71.29:8888`).
 - `office-plan` branch `claude/nostr-key-rotation`: `docs/security/nostr-key-rotation/guide.md` (gitleaks Nostr rule,
   hooks must run in every agent environment, CI scan).
+- `bryanwills/NexusAssistant` and `bryanwills/mealforge` on GitHub (2026-12-23): branch lists, top-level files,
+  mealforge `package.json` (pnpm 10, node >=24, husky, turbo) and `.nvmrc` (24).
 - Nexus Jobs MVP (project files `nexus-jobs/`): `job-image/Dockerfile`, `job-image/nexus-job.sh`,
   `router/ollama-override.conf`, `DESIGN.md`. The worker script here is adapted from `nexus-job.sh`.

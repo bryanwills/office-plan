@@ -187,6 +187,14 @@ def running_jobs():
     return db().execute("SELECT COUNT(*) c FROM jobs WHERE state='running'").fetchone()["c"]
 
 
+def lane_of(p):
+    """Work lane for a project. Named repos (schedule.yaml lanes.repos) get a fixed lane, so two ideas for
+    the same repo never run at once (no branch fights). Other projects get a lane per repo or per project."""
+    repos = {k.lower(): v for k, v in (sched().get("lanes", {}).get("repos") or {}).items()}
+    repo = (p["repo"] or "").lower()
+    return repos.get(repo) or repo or p["id"]
+
+
 def create_job(p, kind, task=None):
     s = sched()
     ok, weight = schedule_allows(kind)
@@ -351,23 +359,42 @@ def dispatch():
     if kv("paused") == "1":
         return
     today = now().date().isoformat()
-    busy = {r["project"] for r in db().execute("SELECT project FROM jobs WHERE state='running'")}
-    for p in db().execute("SELECT * FROM projects WHERE state IN "
-                          "('approved','research_ready','new','research_waiting') ORDER BY created").fetchall():
-        if p["id"] in busy:
+    per_lane = int(sched().get("lanes", {}).get("max_running_per_lane", 1))
+    running = [project(r["project"]) for r in db().execute("SELECT project FROM jobs WHERE state='running'")]
+    busy = {p["id"] for p in running if p}
+    lane_load = {}
+    for p in running:
+        if p:
+            lane_load[lane_of(p)] = lane_load.get(lane_of(p), 0) + 1
+    candidates = db().execute("SELECT * FROM projects WHERE state IN "
+                              "('approved','research_ready','new','research_waiting') ORDER BY created").fetchall()
+    # Fairness: the lane that started a Job most recently goes to the back of the line.
+    last = kv("last_lane", "")
+    candidates = sorted(candidates, key=lambda p: lane_of(p) == last)
+    for p in candidates:
+        lane = lane_of(p)
+        if p["id"] in busy or lane_load.get(lane, 0) >= per_lane:
             continue
+        started = False
         if p["state"] == "approved":
             t = db().execute("SELECT * FROM tasks WHERE project=? AND state='pending' ORDER BY seq LIMIT 1",
                              (p["id"],)).fetchone()
             if t and create_job(p, "build", t):
                 db().execute("UPDATE tasks SET state='running' WHERE id=?", (t["id"],))
+                started = True
         elif p["state"] == "research_ready":
             if create_job(p, "plan"):
                 set_project(p["id"], state="planning")
+                started = True
         elif p["state"] == "new" or (p["state"] == "research_waiting" and p["last_day"] != today) \
                 or (p["state"] == "research_waiting" and p["passes"] >= 2):
             if create_job(p, "research"):
                 set_project(p["id"], state="researching")
+                started = True
+        if started:
+            lane_load[lane] = lane_load.get(lane, 0) + 1
+            busy.add(p["id"])
+            kv_set("last_lane", lane)
 
 
 def digest():

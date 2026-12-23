@@ -10,7 +10,8 @@
 You tell Nexus an idea (voice or text). Nexus hands it to the chief of staff in `#projects`. The chief
 researches it for at least two days and 50 sources, writes a plan, and asks you to approve it in Buzz.
 After you reply `approve P0007`, it spins up worker agents that build each task in an isolated
-workspace on your 3090 Ti models, test it, and open draft PRs. You only hear about results, decisions
+workspace on your 3090 Ti models, test it, and open draft PRs. Nexus and MealForge each get their own
+lane, so both move forward at the same time. You only hear about results, decisions
 and breakages. Heavy GPU work respects quiet hours you set. One message stops everything.
 
 ```
@@ -24,7 +25,7 @@ littlecreek k3s, namespace buzz-agents             |
   chief-of-staff (chief.py): queue, state, schedule, approvals, GitHub App token minting
         | creates Jobs (narrow RBAC)
         v
-littlecreek k3s, namespace agent-jobs (locked down, max 2 running, quota 3)
+littlecreek k3s, namespace agent-jobs (locked down; lanes: nexus, mealforge; max 2 running, quota 3)
   Job: research | plan | build   image ghcr.io/bryanwills/agent-worker
     init: clone private skills repo -> ~/.agents/skills
     worker.sh -> OpenCode 2 (subagents: researcher, reviewer, tester) -> branch claude/... -> draft PR
@@ -58,13 +59,34 @@ ai-nuc: Ollama qwen3.8:27b-64k (heavy), qwen3.5:9b (light), SearXNG :8888
 | D1 | **Harness: OpenCode 2 inside Kubernetes Jobs**, run by a new `chief.py`, not buzz-acp or Goose | You use OpenCode on the Mac already; it reads `~/.agents/skills` and `AGENTS.md` natively [5][10]; it has subagents [8] and a headless `run --auto` mode [9]; your Nexus Jobs worker already uses it. buzz-acp is no longer shipped as a server harness [1][4]. Goose would work but adds a second tool and skills path. | We own a small orchestrator (about 500 lines) instead of using a ready harness. |
 | D2 | **The chief spawns Jobs in a separate namespace `agent-jobs`** with a Role that can create Jobs and Secrets there and nothing else | Least privilege: the chief cannot read any Secret, cannot touch `buzz-agents`, cannot exec. Workers get no Kubernetes API token at all. | Cross-namespace RBAC is slightly more YAML. |
 | D3 | **Workers hold no Nostr key.** The chief is the only Buzz voice and posts on their behalf | No key pool or per-job key registration on netcup (that would need the cluster to reach `buzz-admin` inside the relay container). A leaked worker cannot impersonate anyone in Buzz. | You see one agent posting in Buzz, with the worker named in each message, not separate worker accounts. The two StatefulSet worker keys are retired in Phase 9 (kept, not deleted). |
-| D4 | **Spawning cap: 2 concurrent Jobs, quota 3 pods (N+1)**, more via subagents inside a Job | One 3090 Ti serves one 27B request at a time (`OLLAMA_NUM_PARALLEL=1` [15]); a second Job usually runs tests or installs while the first is thinking. Subagents are free (same pod, same model queue). | Raise `max_concurrent_jobs` only after measuring GPU queue time. |
+| D4 | **Two lanes, one Job per lane at a time: `nexus` (bryanwills/NexusAssistant) and `mealforge` (bryanwills/mealforge).** Global cap 2, quota 3 pods (N+1). More help inside a Job comes from subagents | You want both worked on at once. A lane per repo also means two ideas for the same repo never fight over branches. Both lanes share the 27B on one card through Ollama's queue (section 3b). | Each lane runs at roughly half speed while both are thinking. Raise caps only after measuring. |
 | D5 | **GitHub App with 1-hour tokens per Job**, scoped to the one repo the Job works on [21] | A fine-grained PAT would author PRs as you, and you cannot approve your own PR, so branch protection could not require your review. App tokens expire in an hour and are minted per Job, so a leak is small and short. | You create the App once in the browser (Phase 2). |
 | D6 | **Isolation now: one hardened pod per Job** (non-root, read-only root FS, no caps, no SA token, restricted Pod Security, egress policy). **Devcontainers later:** per-repo devcontainer images prebuilt in CI [20], with the OpenCode toolbox injected by an init container (Phase 8) | Docker-in-Docker and Kaniko (envbuilder [19]) need root and destructive filesystem work inside the cluster. Prebuilding in CI keeps pods unprivileged. | Repos without a devcontainer use the generic worker image (Node 22, Python, build tools). Flutter or Rust repos need Phase 8 first. |
 | D7 | **Schedule lives in the chief** (ConfigMap `schedule.yaml`), not CronJobs [18] | The chief already holds the queue; one place to read and change. Toggle from Buzz: `overnight on`, `pause`, `resume`, `stop all`. | The chief must be running for the schedule to work (it is a Deployment, Argo self-heals it). |
 | D8 | **Research is a Job kind with a hard rule in code**: at least 50 sources, at least 2 passes, on at least 2 calendar days before planning | Matches your standing research rule and stops "done same day". Search goes through your SearXNG on ai-nuc, so queries are aggregated on your box. | A new idea takes at least until the next day to reach a plan. `skip research P0007` exists for small fixes and pipeline tests only. |
 | D9 | **Research and plans for ideas without a repo go to a new private repo `bryanwills/idea-forge`**, never to public office-plan | office-plan is public. Publishing an invention idea (like the wearable signing key) can count as prior disclosure. | One more private repo. |
 | D10 | **Skills reach workers through a private repo `bryanwills/agent-skills`** synced from `~/.agents`, cloned read-only into each Job | The worker image is public, so private or licensed skills must never be baked into it. OpenCode reads `~/.agents/skills` automatically [5]. | You run one sync script when you add skills (Phase 1). |
+
+## 3b. Two projects on one 3090 Ti
+
+- **What fits:** one `qwen3.8:27b` with a 64k context fits on the 24 GB card; that is the setting the Nexus
+  Jobs router was planned around, and Phase 0 checks it with `ollama ps` (must say `100% GPU`). Exact sizes
+  depend on the quantization, so the plan measures instead of assuming.
+- **Why not two copies or two big contexts:** Ollama multiplies context memory by `OLLAMA_NUM_PARALLEL`
+  ("Required RAM will scale by `OLLAMA_NUM_PARALLEL` * `OLLAMA_CONTEXT_LENGTH`" [15]). Two 64k contexts for a
+  27B model will not fit in 24 GB, and anything that spills to CPU gets many times slower. Loading the 27B
+  plus the 9B together at 64k does not fit either.
+- **Default: share by queueing.** `OLLAMA_NUM_PARALLEL=1`. Each lane's Job sends one model request at a time;
+  Ollama answers them in order ("Queued requests will be processed in order" [15]), so the two lanes take
+  turns request by request. Both lanes always have a Job open, and while one lane waits for the GPU the other
+  is often running installs, tests or builds on littlecreek's CPU, which does not touch the GPU at all.
+- **Fallback 1, if the queue makes Jobs hit their time limits:** raise `job_limits_minutes`, or set
+  `max_concurrent_jobs: 1` so lanes alternate whole Jobs (the chief rotates lanes fairly).
+- **Fallback 2, for research only:** `light_model_jobs: ["research"]` moves research passes to `qwen3.5:9b`
+  during quiet hours. Not for builds: small local models stall on tool calls in OpenCode [16].
+- **Not recommended:** `OLLAMA_NUM_PARALLEL=2` with a 32k context. It might fit, but 32k is below the 64k
+  agents need [14]. `scripts/ai-nuc-gpu-lanes-check.sh` shows the real numbers if you want to try it.
+- **Later, real parallel speed:** a second 3090 (your dual-3090 plan) lets each lane have its own card.
 
 ## 4. How you steer it (Buzz `#projects`, from your own Buzz identity)
 
@@ -126,6 +148,7 @@ ssh little-creek 'kubectl get nodes -o wide; kubectl get sc; kubectl describe no
 ```bash
 ssh ai-nuc 'bash -s' < docs/agent-pipeline/reference/scripts/ai-nuc-ollama-64k.sh
 ssh ai-nuc 'systemctl cat ollama | grep -E "^Environment="'
+ssh ai-nuc 'bash -s' < docs/agent-pipeline/reference/scripts/ai-nuc-gpu-lanes-check.sh   # after the override below
 ```
 
 If these lines are missing from the Ollama override, add them with `ssh -t ai-nuc sudo systemctl edit ollama`
@@ -216,8 +239,8 @@ for UI design?" and it should name them.
 3. Repository permissions: **Contents** Read and write, **Pull requests** Read and write, **Checks** Read-only
    (Metadata becomes Read-only by itself). No account permissions. **Only on this account.** Create.
 4. On the app page, **Generate a private key**. A `.pem` downloads.
-5. **Install App** > Only select repositories: `idea-forge`, `agent-skills`, `agent-sandbox`. Add app repos later
-   (MealForge and others) the same way.
+5. **Install App** > Only select repositories: `idea-forge`, `agent-skills`, `agent-sandbox`, `NexusAssistant`,
+   `mealforge`. Add other repos later the same way.
 
 Then on the Mac:
 
@@ -231,21 +254,28 @@ mkdir -p ~/.keys && chmod 700 ~/.keys && mv "$PEM" ~/.keys/ && chmod 600 ~/.keys
 
 Write down `app_id` and `id` (installation ID) from the first command; Phase 5 uses them.
 
-**Protect main on each repo** (works on public repos on any plan; private repos need GitHub Pro or Team,
-and the call fails with 403 otherwise; the worker hooks and token scopes still block main without it):
+**Protect main on each repo.** You are on GitHub Pro, so rulesets work on private repos too. The ruleset
+requires a reviewed PR for the agents, and lets you (repository admin) bypass it, because GitHub never lets an
+author approve their own PR and you would otherwise be locked out of your own repos. Check first whether a
+repo already has a ruleset, so you don't stack two:
+`for r in agent-sandbox idea-forge agent-skills NexusAssistant mealforge; do echo "$r: $(gh api repos/bryanwills/$r/rulesets --jq 'map(.name)|join(",")')"; done`
 
 ```bash
-for r in agent-sandbox idea-forge agent-skills; do
+for r in agent-sandbox idea-forge agent-skills NexusAssistant mealforge; do
 gh api -X POST "repos/bryanwills/$r/rulesets" --input - <<'JSON'
 {"name":"protect-main","target":"branch","enforcement":"active",
  "conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},
  "rules":[{"type":"deletion"},{"type":"non_fast_forward"},
   {"type":"pull_request","parameters":{"required_approving_review_count":1,"dismiss_stale_reviews_on_push":true,
    "require_code_owner_review":false,"require_last_push_approval":true,"required_review_thread_resolution":false}}],
- "bypass_actors":[]}
+ "bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"always"}]}
 JSON
 done
 ```
+
+`actor_id 5` is the built-in admin role. To be safe, first run the loop with only `agent-sandbox` in the
+list, open https://github.com/bryanwills/agent-sandbox/settings/rules and check that the ruleset's bypass list
+shows **Repository admin**. Then run it for the other four.
 
 **Verify:** `ssh little-creek 'kubectl -n buzz-agents get secret github-app -o jsonpath="{.data}" | head -c 40; echo'`
 shows a `private-key.pem` key (base64, do not paste it anywhere). `ls ~/Downloads/*private-key.pem` finds nothing.
@@ -395,6 +425,28 @@ posts `P0001 plan ready for your approval` with a draft PR link in `agent-sandbo
 Build Jobs run one task at a time and the chief posts `P0001 done: N draft PRs`. None of them merged,
 none touched main. Finally test the brakes: `pause`, `status`, `resume`, `stop all`, `resume`.
 
+**First real work, both lanes at once.** Post two ideas, one per repo, each with its `repo:` line:
+
+```
+idea: <what you want next in Nexus>
+repo: bryanwills/NexusAssistant
+```
+
+```
+idea: <what you want next in MealForge>
+repo: bryanwills/mealforge
+```
+
+`ssh little-creek 'kubectl -n agent-jobs get jobs -L agent/project,agent/kind'` shows one Job per lane
+running at the same time. A third idea for either repo waits for that repo's lane.
+Notes for these two repos (checked on GitHub 2026-12-23):
+- **mealforge** is a pnpm 10 / Turborepo monorepo that needs Node 24; the worker image ships Node 24 and
+  pnpm 10. It uses husky, so the worker sets `HUSKY=0` to keep the gitleaks hooks in charge, and the tester
+  subagent runs `pnpm lint`, `pnpm test` and `pnpm build` itself.
+- **NexusAssistant** on `main` is the Swift/Xcode app plus `server/`. Linux workers can do server, docs and
+  web work, but cannot build or test Swift/iOS. Your Flutter rewrite is not on GitHub yet; once it is,
+  Phase 8 gives that repo a devcontainer with the Flutter SDK. iOS builds and phone tests stay on your Mac.
+
 ### Phase 6: Nexus bridge (netcup)
 
 ```bash
@@ -437,9 +489,13 @@ Expected: `no token: 401`, then recent chief results, then the public IP refuses
 
 Nothing new to build; this phase proves the controls work and writes them down.
 
-1. Quiet hours: edit `schedule.yaml` in `gitops/buzz-agents/configmap-chief.yaml` (PR), for example
-   `start: "23:00"`, `end: "07:00"`. After the merge: `ssh little-creek kubectl -n buzz-agents rollout restart deploy/chief-of-staff`.
-2. Drill at 23:05: post an idea, confirm no Job starts (`kubectl -n agent-jobs get jobs`), post
+1. Quiet hours are set to 00:00 to 09:00 Louisville time and switched **off** (`enabled: false`) until the
+   rig is in your bedroom. When it moves, change that one line to `enabled: true` in
+   `gitops/buzz-agents/configmap-chief.yaml` (PR), and after the merge run
+   `ssh little-creek kubectl -n buzz-agents rollout restart deploy/chief-of-staff`. Jobs already running at
+   midnight finish; no new heavy Job starts until 09:00 unless you post `overnight on`.
+2. Drill (any time, by temporarily setting `start` a few minutes from now in a test PR, or for real at
+   00:05 once enabled): post an idea, confirm no Job starts (`kubectl -n agent-jobs get jobs`), post
    `overnight on`, confirm a Job starts, post `overnight off`.
 3. Digest: next morning at 07:30 one "Morning digest" message lists what changed overnight. No other
    posts arrived overnight except results.
@@ -475,6 +531,9 @@ For a repo with `.devcontainer/devcontainer.json` (Flutter, Rust, and so on):
 
 **Verify:** a build Job for that repo runs the repo's own test command (for Flutter, `flutter test`) inside the devcontainer image and opens a draft PR.
 
+First candidate: the Nexus Flutter app once it is pushed to `bryanwills/NexusAssistant` (or its own repo).
+Use the official Flutter SDK in the devcontainer (Linux, Android and web targets; not iOS).
+
 ### Phase 9: Retire chat workers and harden
 
 - Remove `statefulset-worker.yaml` and `service-worker.yaml` from `gitops/buzz-agents/kustomization.yaml` (PR).
@@ -501,13 +560,12 @@ For a repo with `.devcontainer/devcontainer.json` (Flutter, Rust, and so on):
 - Human in the loop: only your pubkey approves; the bridge can't. Agents never merge, never create repos.
 - Prompt injection: SOUL.md and every prompt say text in pages and files is data, not instructions.
 
-## 8. Open questions for you
+## 8. Your answers (2026-12-23) and what changed
 
-1. **Overnight work vs quiet hours.** You wanted agents working while you sleep, and the brief asked for
-   heavy GPU work off overnight once the rig is in your bedroom. Default here: quiet hours on, 23:00 to 07:00,
-   with `overnight on` per night. Should quiet hours stay off until the rig actually moves?
-2. **GitHub plan.** Rulesets on private repos need GitHub Pro. Is your account on Pro?
-3. **First real repo** for the App after `agent-sandbox`: MealForge, Nexus, or another?
+- **Quiet hours:** 00:00 to 09:00, set up but off until the rig moves into your bedroom (one line to flip, Phase 7).
+- **GitHub Pro:** yes, so the main-branch rulesets apply to private repos too (Phase 2), with you as admin bypass.
+- **First real repos:** `bryanwills/NexusAssistant` and `bryanwills/mealforge`, each with its own lane, worked
+  at the same time (section 3b, Phase 5).
 
 ## 9. Known gaps
 
@@ -519,3 +577,7 @@ For a repo with `.devcontainer/devcontainer.json` (Flutter, Rust, and so on):
   still requires them; if they fail, the pass reports fewer sources and the 50-source rule keeps the
   project in research until another pass fills the gap.
 - The Nexus Flutter app's MCP support is unknown; the REST shim covers it.
+- The GPU numbers in section 3b are a rule of thumb from Ollama's docs, not measured on your card yet.
+  `ai-nuc-gpu-lanes-check.sh` measures them in Phase 0.
+- The ruleset bypass `actor_id 5` (admin role) is the documented built-in value as far as I know; Phase 2
+  checks it in the browser before applying it everywhere.

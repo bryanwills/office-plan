@@ -29,6 +29,9 @@ case "${KIND:-}" in research|plan|build) ;; *) fail "unknown KIND ${KIND:-}" ;; 
 # 1. Shared config into $HOME (root FS is read-only).
 # Global rules: ~/.config/opencode/AGENTS.md (read by OpenCode), SOUL.md and DESIGN.md (instructions).
 cp -r /etc/opencode/. "$HOME/.config/opencode/"
+# Repos that use husky (mealforge does) set a local core.hooksPath on install, which would replace the
+# system gitleaks hooks. HUSKY=0 stops that; the tester subagent still runs the repo's lint and tests.
+export HUSKY=0
 git config --global user.name  "${GIT_AUTHOR_NAME:-agent-worker}"
 git config --global user.email "${GIT_AUTHOR_EMAIL:-agent-worker@localhost}"
 
@@ -116,6 +119,7 @@ say "running $KIND with $MODEL"
   || fail "opencode run failed (see $OUT/opencode.jsonl)"
 
 # 5. Commit, scan, push, draft PR. The pre-commit and pre-push hooks run gitleaks too.
+git config --local --unset core.hooksPath 2>/dev/null || true   # make sure the system gitleaks hooks run
 git add -A
 if git diff --cached --quiet; then
   [ "$KIND" = "build" ] && fail "model made no changes"

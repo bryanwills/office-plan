@@ -1,10 +1,11 @@
 # syntax=docker/dockerfile:1
 # agent-worker: the throwaway workspace every agent Job runs in.
-# Based on the nexus-dev image from the Nexus Jobs MVP (Node 22, Python, git, gh, OpenCode),
+# Based on the nexus-dev image from the Nexus Jobs MVP (Node, Python, git, gh, OpenCode),
 # plus gitleaks, global git hooks, and the shared AGENTS/SOUL/DESIGN files.
 # Built by .github/workflows/agent-worker.yml -> ghcr.io/bryanwills/agent-worker:sha-<short>
 # This image is public. Never bake private skills, keys or tokens into it.
-FROM node:22-bookworm
+# Node 24 because bryanwills/mealforge requires node >=24 and pnpm 10.
+FROM node:24-bookworm
 
 # Pin both. Bump on purpose, never float. Check the latest with:
 #   npm view opencode-ai version
@@ -22,7 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get update && apt-get install -y --no-install-recommends gh \
     && rm -rf /var/lib/apt/lists/*
 
-RUN npm install -g "opencode-ai@${OPENCODE_VERSION}" && npm cache clean --force
+RUN npm install -g "opencode-ai@${OPENCODE_VERSION}" pnpm@10 && npm cache clean --force
 
 RUN curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
       | tar -xz -C /usr/local/bin gitleaks \

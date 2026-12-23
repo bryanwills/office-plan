@@ -20,12 +20,17 @@ data:
   PAUSED: "false"
   schedule.yaml: |
     timezone: America/Kentucky/Louisville
-    max_concurrent_jobs: 2          # quota allows 3 pods (N+1)
-    quiet_hours:                    # GPU quiet hours: no heavy jobs start in this window
-      enabled: true
-      start: "23:00"
-      end: "07:00"
-      light_model_jobs: []          # e.g. ["research"] lets research passes run on the light model overnight
+    max_concurrent_jobs: 2          # one per lane; quota allows 3 pods (N+1)
+    lanes:                          # each lane runs one Job at a time, so lanes work in parallel
+      max_running_per_lane: 1
+      repos:                        # standing projects with their own lane
+        bryanwills/NexusAssistant: nexus
+        bryanwills/mealforge: mealforge
+    quiet_hours:                    # GPU quiet hours: no heavy Jobs start in this window
+      enabled: false                # flip to true when the rig moves into the bedroom
+      start: "00:00"
+      end: "09:00"
+      light_model_jobs: []          # e.g. ["research"] lets research passes run on the light model in quiet hours
     notify_quiet:                   # nothing pushes to the phone in this window
       start: "22:30"
       end: "07:30"
