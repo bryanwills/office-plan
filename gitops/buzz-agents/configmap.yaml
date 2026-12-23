@@ -19,4 +19,4 @@ data:
   BUZZ_ACP_MAX_TURN_DURATION: "7200"
   BUZZ_AGENT_LLM_TIMEOUT_SECS: "240"
   channels.json: |
-    [{"id": "YOUR_CHANNEL_ID_HERE", "name": "general"}]
+    [{"id": "680f4894-9496-4930-bfc8-1c940882ad24", "name": "projects"}]

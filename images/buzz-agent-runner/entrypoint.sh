@@ -5,8 +5,10 @@ set -euo pipefail
 
 export BUZZ_RELAY_URL="${BUZZ_RELAY_URL:-}"
 
+key_source="BUZZ_PRIVATE_KEY env var"
 if [[ -n "${BUZZ_PRIVATE_KEY_FILE:-}" && -f "${BUZZ_PRIVATE_KEY_FILE}" ]]; then
   export BUZZ_PRIVATE_KEY="$(tr -d '\n' < "${BUZZ_PRIVATE_KEY_FILE}")"
+  key_source="file ${BUZZ_PRIVATE_KEY_FILE}"
 fi
 
 if [[ -z "${BUZZ_PRIVATE_KEY:-}" ]]; then
@@ -18,7 +20,9 @@ if [[ -n "${BUZZ_PERSONA_FILE:-}" && -f "${BUZZ_PERSONA_FILE}" ]]; then
   echo "entrypoint: persona file set: ${BUZZ_PERSONA_FILE}"
 fi
 
-echo "entrypoint: starting buzz agent process with key ending in ${BUZZ_PRIVATE_KEY: -8}"
+# Never log any part of the private key. Log only where it came from.
+# (Deriving the npub would need a secp256k1 library the image does not ship.)
+echo "entrypoint: private key loaded from ${key_source}; starting buzz agent process"
 
 # Run the Python agent loop that uses buzz-cli for relay communication
 exec python3 /usr/local/bin/buzz-agent.py "$@"
