@@ -13,7 +13,6 @@ resources:
   - statefulset-worker.yaml
   - service-worker.yaml
   - networkpolicy.yaml
-  - secret.yaml
 
 configMapGenerator:
   - name: buzz-personas

@@ -31,3 +31,6 @@ media/**
 scripts/macbook/mac-file-hygiene-plan-*.tsv
 scripts/macbook/mac-file-inventory-*.txt
 scripts/macbook/mac-file-hygiene-apply-*.log
+
+# Secrets are created out of band
+gitops/**/secret.yaml
