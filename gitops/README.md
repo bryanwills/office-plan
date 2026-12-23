@@ -28,4 +28,4 @@ Agent Nostr keys never live in git. See `gitops/buzz-agents/secret.example.yaml`
 
 ## Buzz agent image
 
-Built by `.github/workflows/buzz-agent-runner.yml` and pushed to `ghcr.io/bryanwills/buzz-agent-runner`. Pin Deployments to `sha-<short>` tags after the first successful CI run.
+Built by `.github/workflows/buzz-agent-runner.yml` and pushed to `ghcr.io/bryanwills/buzz-agent-runner`. Workloads in `gitops/buzz-agents` are pinned to an immutable `sha-<short>` tag (the short commit on main that CI built). Never point them at `:latest`: with `imagePullPolicy: IfNotPresent`, nodes keep whatever `:latest` they cached first. After a change under `images/buzz-agent-runner/` merges, wait for the workflow to finish, then bump every `buzz-agent-runner` reference to the new tag in one commit.

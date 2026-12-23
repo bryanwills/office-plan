@@ -23,8 +23,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: harness
-          # Pin to ghcr.io/bryanwills/buzz-agent-runner:sha-<short> once CI publishes the first image.
-          image: ghcr.io/bryanwills/buzz-agent-runner:latest
+          # Immutable CI tag (sha-<short commit on main>). Never use :latest here: nodes keep a
+          # cached :latest with IfNotPresent. Bump every buzz-agent-runner reference together.
+          image: ghcr.io/bryanwills/buzz-agent-runner:sha-4ee9f26
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
