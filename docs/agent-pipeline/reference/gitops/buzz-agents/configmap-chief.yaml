@@ -1,0 +1,43 @@
+# Non-secret chief settings. Pubkeys, the GitHub App ID and installation ID are not secrets.
+# Phase 5 fills the four FILL_ values with commands; do not hand-type them.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: chief-config
+  namespace: buzz-agents
+data:
+  PROJECTS_CHANNEL_ID: "680f4894-9496-4930-bfc8-1c940882ad24"
+  OWNER_PUBKEY_HEX: "FILL_OWNER_PUBKEY_HEX"
+  BRIDGE_PUBKEY_HEX: "FILL_BRIDGE_PUBKEY_HEX"
+  GITHUB_APP_ID: "FILL_GITHUB_APP_ID"
+  GITHUB_APP_INSTALLATION_ID: "FILL_GITHUB_APP_INSTALLATION_ID"
+  GITHUB_APP_SLUG: "bryanwills-agents"
+  JOBS_NAMESPACE: "agent-jobs"
+  WORKER_IMAGE: "ghcr.io/bryanwills/agent-worker:sha-FILL"
+  RESEARCH_REPO: "bryanwills/idea-forge"
+  SKILLS_REPO: "bryanwills/agent-skills"
+  SEARXNG_URL: "http://100.73.71.29:8888"
+  PAUSED: "false"
+  schedule.yaml: |
+    timezone: America/Kentucky/Louisville
+    max_concurrent_jobs: 2          # quota allows 3 pods (N+1)
+    quiet_hours:                    # GPU quiet hours: no heavy jobs start in this window
+      enabled: true
+      start: "23:00"
+      end: "07:00"
+      light_model_jobs: []          # e.g. ["research"] lets research passes run on the light model overnight
+    notify_quiet:                   # nothing pushes to the phone in this window
+      start: "22:30"
+      end: "07:30"
+    digest_time: "07:30"
+    models:
+      heavy: qwen3.8:27b-64k
+      light: qwen3.5:9b
+    research:
+      min_sources: 50
+      min_passes: 2
+      min_calendar_days: 2          # research is never called finished the same day
+    job_limits_minutes:
+      research: 120
+      plan: 60
+      build: 180

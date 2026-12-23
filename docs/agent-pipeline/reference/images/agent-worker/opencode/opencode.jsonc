@@ -1,0 +1,48 @@
+// Worker OpenCode config (OpenCode 2 schema). worker.sh copies this to ~/.config/opencode/opencode.jsonc.
+// Workers run headless with `opencode run --auto`: anything not denied below is auto-approved,
+// so every dangerous command must be an explicit deny. Last matching rule wins.
+// If you pin a 1.x OpenCode instead, translate with https://opencode.ai/docs/migrate-v1/ (V2 still reads V1).
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "ollama": {
+      "settings": {
+        "baseURL": "{env:MODEL_BASE_URL}",
+        "apiKey": "{env:MODEL_API_KEY}"
+      }
+    }
+  },
+  "instructions": [
+    "~/.config/opencode/SOUL.md",
+    "~/.config/opencode/DESIGN.md"
+  ],
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "edit", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "webfetch", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "*", "effect": "allow" },
+    { "action": "subagent", "resource": "*", "effect": "allow" },
+    { "action": "external_directory", "resource": "*", "effect": "deny" },
+    { "action": "external_directory", "resource": "/home/dev/out/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "/home/dev/.agents/*", "effect": "allow" },
+
+    // worker.sh pushes and opens the PR. The model never does.
+    { "action": "shell", "resource": "git push*", "effect": "deny" },
+    { "action": "shell", "resource": "git *--no-verify*", "effect": "deny" },
+    { "action": "shell", "resource": "git -c *", "effect": "deny" },
+    { "action": "shell", "resource": "git config*hooksPath*", "effect": "deny" },
+    { "action": "shell", "resource": "git checkout main*", "effect": "deny" },
+    { "action": "shell", "resource": "git reset --hard origin/main*", "effect": "deny" },
+    { "action": "shell", "resource": "gh *", "effect": "deny" },
+    { "action": "shell", "resource": "kubectl*", "effect": "deny" },
+    { "action": "shell", "resource": "env", "effect": "deny" },
+    { "action": "shell", "resource": "printenv*", "effect": "deny" },
+    { "action": "shell", "resource": "set", "effect": "deny" },
+    { "action": "shell", "resource": "*/proc/*/environ*", "effect": "deny" },
+    { "action": "shell", "resource": "*GH_TOKEN*", "effect": "deny" },
+    { "action": "shell", "resource": "*SKILLS_TOKEN*", "effect": "deny" },
+    { "action": "edit", "resource": "/etc/*", "effect": "deny" },
+    { "action": "edit", "resource": "*.git/hooks/*", "effect": "deny" }
+  ]
+}

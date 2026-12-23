@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# System-wide pre-push hook. Scans every commit being pushed and refuses pushes to main/master.
+set -euo pipefail
+cfg=/etc/gitleaks/gitleaks.toml
+[ -f .gitleaks.toml ] && cfg=.gitleaks.toml
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master) echo "pre-push: refusing to push to ${remote_ref}" >&2; exit 1 ;;
+  esac
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ]; then range="$local_sha"; else range="${remote_sha}..${local_sha}"; fi
+  gitleaks git --redact --no-banner --config "$cfg" --log-opts="$range"
+done

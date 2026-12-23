@@ -1,0 +1,29 @@
+# Manual network check (Phase 4). NOT in kustomization.yaml. Apply, read logs, delete.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: np-test
+  namespace: agent-jobs
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile: { type: RuntimeDefault }
+  containers:
+    - name: np-test
+      image: curlimages/curl:8.11.1
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+      resources:
+        requests: { cpu: 50m, memory: 32Mi, ephemeral-storage: 64Mi }
+        limits: { cpu: 200m, memory: 64Mi, ephemeral-storage: 128Mi }
+      command:
+        - sh
+        - -c
+        - |
+          for t in relay=https://buzz.bryanwills.dev/health github=https://api.github.com ollama=http://100.73.71.29:11434/api/version k8s-api=https://100.85.240.30:6443/version; do
+            echo "${t%%=*}: $(curl -ksm5 -o /dev/null -w '%{http_code}' "${t#*=}")"
+          done

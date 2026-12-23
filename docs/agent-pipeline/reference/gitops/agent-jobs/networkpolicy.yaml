@@ -1,0 +1,37 @@
+# Workers: DNS, Ollama and SearXNG on ai-nuc, and HTTPS to the public internet (GitHub, npm, PyPI,
+# research sites). No cluster, tailnet, private ranges, cloud metadata, or the Buzz relay.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-jobs-egress
+  namespace: agent-jobs
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - ipBlock: { cidr: 100.73.71.29/32 }   # ai-nuc (Tailscale)
+      ports:
+        - { protocol: TCP, port: 11434 }      # Ollama
+        - { protocol: TCP, port: 8888 }       # SearXNG
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10        # tailnet, includes the k3s API on littlecreek
+              - 169.254.0.0/16       # link-local / metadata
+              - 152.53.82.233/32     # netcup (Buzz relay): workers hold no Buzz key and never talk to it
+      ports:
+        - { protocol: TCP, port: 443 }
+        - { protocol: TCP, port: 80 }

@@ -1,0 +1,17 @@
+# Hard cap behind the chief's own max_concurrent_jobs (default 2). N+1: quota allows 3 pods.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: agent-jobs-quota
+  namespace: agent-jobs
+spec:
+  hard:
+    count/jobs.batch: "20"          # finished Jobs linger 24h for logs, then the TTL controller removes them
+    pods: "3"
+    requests.cpu: "3"
+    requests.memory: 6Gi
+    limits.cpu: "6"
+    limits.memory: 12Gi
+    requests.ephemeral-storage: 12Gi
+    limits.ephemeral-storage: 30Gi
+    count/secrets: "30"

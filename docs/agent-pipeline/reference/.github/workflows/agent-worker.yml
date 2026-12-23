@@ -1,0 +1,63 @@
+name: agent-worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "images/agent-worker/**"
+      - "docs/agent-pipeline/templates/**"
+      - ".github/workflows/agent-worker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy shared AGENTS/SOUL/DESIGN into the build context
+        run: cp docs/agent-pipeline/templates/{AGENTS,SOUL,DESIGN}.md images/agent-worker/
+
+      - name: Refuse an unpinned OpenCode version
+        run: |
+          if grep -q 'CHANGE_ME' images/agent-worker/Dockerfile; then
+            echo "Pin OPENCODE_VERSION in images/agent-worker/Dockerfile first"; exit 1
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/bryanwills/agent-worker
+          tags: |
+            type=sha,format=short,prefix=sha-
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: images/agent-worker
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test the image
+        run: |
+          img="ghcr.io/bryanwills/agent-worker:sha-${GITHUB_SHA::7}"
+          docker run --rm --entrypoint opencode "$img" --version
+          docker run --rm --entrypoint gitleaks "$img" version
+          printf 'nsec1%s\n' "$(printf 'q%.0s' $(seq 58))" > /tmp/fake.txt   # built at runtime so this file never holds an nsec-shaped string
+          if docker run --rm -v /tmp:/scan --entrypoint gitleaks "$img" dir /scan/fake.txt --config /etc/gitleaks/gitleaks.toml --no-banner; then
+            echo "gitleaks did not catch a fake nsec"; exit 1
+          fi

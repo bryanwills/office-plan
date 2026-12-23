@@ -1,0 +1,22 @@
+# netcup: /opt/stacks/nexus-bridge/compose.yml
+# Binds only to netcup's Tailscale IP. Secrets live in .env next to this file (mode 600), never in git.
+services:
+  nexus-bridge:
+    build:
+      context: .
+      args:
+        RUNNER_TAG: ${RUNNER_TAG}
+    container_name: nexus-bridge
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BUZZ_RELAY_URL: wss://buzz.bryanwills.dev
+      PROJECTS_CHANNEL_ID: 680f4894-9496-4930-bfc8-1c940882ad24
+      BRIDGE_HOST: 0.0.0.0
+      BRIDGE_PORT: "8097"
+    ports:
+      - "${TS_IP}:8097:8097"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
