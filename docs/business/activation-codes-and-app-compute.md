@@ -13,7 +13,7 @@
 ### What Apple allows (checked 2026-12-23 on Apple's App Review Guidelines)
 
 - **3.1.1:** to unlock features or functionality you must use in-app purchase; "Apps may not use their own mechanisms to unlock content or functionality, such as license keys, augmented reality markers, QR codes..."
-- **2.2:** "Demos, betas, and trial versions of your app don't belong on the App Store – use TestFlight instead."
+- **2.2:** "Demos, betas, and trial versions of your app don't belong on the App Store - use TestFlight instead."
 - **2.1(a):** App Review needs full access, so a code-gated app has to ship a demo account or demo mode for the reviewer.
 
 So an App Store build that only works with his own emailed codes would likely be rejected. The same idea works if it's aimed correctly:
