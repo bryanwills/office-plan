@@ -28,7 +28,7 @@ spec:
       initContainers:
         - name: select-key
           # Keep this tag identical to the harness container below (and chief-of-staff).
-          image: ghcr.io/bryanwills/buzz-agent-runner:sha-4ee9f26
+          image: ghcr.io/bryanwills/buzz-agent-runner:sha-513c849
           imagePullPolicy: IfNotPresent
           command:
             - /bin/bash
@@ -61,7 +61,7 @@ spec:
                 - ALL
       containers:
         - name: harness
-          image: ghcr.io/bryanwills/buzz-agent-runner:sha-4ee9f26
+          image: ghcr.io/bryanwills/buzz-agent-runner:sha-513c849
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
