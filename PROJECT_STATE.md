@@ -4,7 +4,7 @@
 
 **Convention:** Whichever tool/agent touches this project last updates this file before ending its session. Keep entries factual and dated. Don't delete history, mark it superseded instead. This is a state file, not a knowledge base, keep it lean; deep detail belongs in the docs/ folder or the relevant repo.
 
-Last updated: 2026-12-20 16:10 ET (Claude on ai-nuc — Buzz agent swarm Phase 2 complete: image `ghcr.io/bryanwills/buzz-agent-runner:latest` built and pushed. Phase 3 identities generated and committed to gitops/buzz-agents/secret.yaml. Phase 4 ArgoCD sync pending — requires kubectl on littlecreek from Mac (`ssh little-creek`). Read §5c.)
+Last updated: 2026-12-23 ET (Claude, Claude Duet thread: business notes added under docs/business/ on branch claude/business-update-2026-12-23; §2 refreshed with LLC status. Previous entry: 2026-12-20 16:10 ET (Claude on ai-nuc — Buzz agent swarm Phase 2 complete: image `ghcr.io/bryanwills/buzz-agent-runner:latest` built and pushed. Phase 3 identities generated and committed to gitops/buzz-agents/secret.yaml. Phase 4 ArgoCD sync pending — requires kubectl on littlecreek from Mac (`ssh little-creek`). Read §5c.))
 
 ---
 
@@ -26,6 +26,8 @@ Last updated: 2026-12-20 16:10 ET (Claude on ai-nuc — Buzz agent swarm Phase 2
 - Naming: still undecided. Rejected: personal-name, geographic, and app-name-derived options, and every "Forge/Loop/Anvil/Sovereign/Loomwork" style name tied to app branding. Candidate under consideration: Neuro-prefixed (Neuroloom, Neurapath) or something wholly disconnected from app names — **open decision, do not assume a name is locked in**
 - One brand candidate specifically for the ND-assistant angle: "Neuro Inclusion AI" → neuroinclusiveai.com (kept separate from OpenJarvis product name; privacy/transparency as core values)
 - Repo: `github.com/bryanwills/office-plans`, this repo, git-versioned MkDocs site
+
+- **Update 2026-12-23 (supersedes the naming bullet above):** Wired Different Labs LLC was picked Dec 1 and Dec 3; Northwest order saved, NOT submitted. Dec 5 conflict check found a PA LLC using the same name for ADHD apps/coaching plus a live "Differently Wired" trademark; recommendation was to switch. New-name shortlist waiting on Bryan. Jan 1 plan (Google Doc "Business Ready by January 1") recommends a delayed effective date of Jan 1, 2027. Apple developer account paid; org enrollment uses the legal name. MealForge public name undecided (live Play app uses "MealForge"; case study picked Emberplate). Business notes, tester program, marketing, activation codes and app GPU: `docs/business/`.
 
 ## 3. Business / Product Portfolio (all under the eventual LLC, solo dev + PM)
 

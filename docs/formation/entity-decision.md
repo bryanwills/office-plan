@@ -1,6 +1,9 @@
 # Entity & Name Decision
 
-## Status: Open
+## Status: Open (name picked, conflict found, not filed)
+
+!!! note "Update 2026-12-23"
+    Wired Different Labs LLC was picked on Dec 1 and Dec 3, 2026, and the Northwest Registered Agent order is saved but **not submitted**. On Dec 5 a conflict check found a Pennsylvania LLC already using "Wired Different Labs" for ADHD apps and coaching, and a live "Differently Wired" trademark for ND parenting courses, so the recommendation was to switch names before filing. A new-name shortlist is waiting on Bryan. Current snapshot: [Business](../business/index.md#llc-snapshot-as-of-2026-12-23).
 
 ## The core question
 
@@ -33,4 +36,7 @@ Kentucky makes it cheap to decouple these — a DBA ("Certificate of Assumed Nam
 
 | Date | Decision | Notes |
 |---|---|---|
-| _TBD_ | _TBD_ | |
+| 2026-12-01 | Wired Different Labs LLC picked; Kentucky name search showed it available (not reserved) | Northwest order started |
+| 2026-12-03 | Confirmed proceeding with Wired Different Labs via Northwest | Order saved, not submitted |
+| 2026-12-05 | Conflict found (PA LLC with the same name in the same space; "Differently Wired" live trademark). Recommendation: switch | Shortlist offered; waiting on Bryan |
+| 2026-12-23 | No change to the name. Business notes added under [Business](../business/index.md) | Apps stay DBAs under the LLC |

@@ -8,6 +8,7 @@ This site is the running record of standing up the LLC — every decision, filin
 ## Sections
 
 - **[Formation](formation/entity-decision.md)** — the legal entity itself: name decision, KY Articles of Organization, EIN, banking, operating agreement.
+- **[Business](business/index.md)**: LLC snapshot, the MealForge tester program, growth and marketing, activation codes, and compute for app users.
 - **[Finance & Compliance](finance/annual-compliance.md)** — annual report / LLET deadlines, and the tax research behind purchasing decisions.
 - **[Infrastructure](infrastructure/email-and-domain.md)** — email/domain, VPS & hosting decisions (Little Creek → netcup migration), the netcup Docker stacks (Buzz, Vaultwarden, HashiCorp Vault, Nginx), local AI tooling (Cursor/Ollama, Claude Code, Honcho), Hermes troubleshooting history, and the local AI-NUC eGPU rig build.
 - **[Equipment](equipment/index.md)** — office build plan plus the 3090 Ti eGPU bridge that is live-in-progress now.

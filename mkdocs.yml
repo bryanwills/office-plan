@@ -73,6 +73,12 @@ nav:
       - Articles of Organization (KY): formation/articles-of-organization.md
       - EIN & Business Banking: formation/ein-and-banking.md
       - Operating Agreement: formation/operating-agreement.md
+  - Business:
+      - Overview and LLC snapshot: business/index.md
+      - Business update (2026-12-23): business/2026-12-23-update.md
+      - MealForge tester program: business/mealforge-tester-program.md
+      - MealForge growth and marketing: business/mealforge-marketing.md
+      - Activation codes and app compute: business/activation-codes-and-app-compute.md
   - Finance & Compliance:
       - Annual Compliance Calendar: finance/annual-compliance.md
       - Tax Notes — Purchasing & Deductions: finance/tax-notes.md
