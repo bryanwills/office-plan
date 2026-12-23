@@ -1,0 +1,52 @@
+# Manual smoke test (Phase 4). NOT in kustomization.yaml. Apply by hand, then delete.
+# Clones the public office-plan repo with no token, asks the model for a plan, pushes nothing.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: smoke-plan
+  namespace: agent-jobs
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: agent-worker
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: worker
+          image: ghcr.io/bryanwills/agent-worker:sha-FILL
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          env:
+            - { name: KIND, value: plan }
+            - { name: PROJECT_ID, value: P0000 }
+            - { name: TITLE, value: smoke test }
+            - { name: PROMPT_B64, value: QWRkIGEgb25lLWxpbmUgImhlbGxvIGZyb20gYWdlbnRzIiBub3RlIHRvIFJFQURNRS5tZC4= }
+            - { name: REPO, value: bryanwills/office-plan }
+            - { name: REPO_URL, value: "https://github.com/bryanwills/office-plan.git" }
+            - { name: BRANCH, value: claude/smoke-test }
+            - { name: WORK_DIR_IN_REPO, value: plans/p0000-smoke }
+            - { name: MODEL, value: "qwen3.8:27b-64k" }
+            - { name: MODEL_BASE_URL, value: "http://100.73.71.29:11434/v1" }
+            - { name: MODEL_API_KEY, value: ollama }
+            - { name: SEARXNG_URL, value: "http://100.73.71.29:8888" }
+            - { name: AGENT_NO_PUSH, value: "1" }
+          volumeMounts:
+            - { name: home, mountPath: /home/dev }
+            - { name: tmp, mountPath: /tmp }
+          resources:
+            requests: { cpu: 500m, memory: 1Gi, ephemeral-storage: 2Gi }
+            limits: { cpu: "2", memory: 4Gi, ephemeral-storage: 10Gi }
+      volumes:
+        - { name: home, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }

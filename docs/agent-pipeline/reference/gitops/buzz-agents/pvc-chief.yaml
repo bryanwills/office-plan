@@ -1,0 +1,12 @@
+# Chief state (SQLite). k3s local-path storage on littlecreek (single node, ReadWriteOnce).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: chief-state
+  namespace: buzz-agents
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi

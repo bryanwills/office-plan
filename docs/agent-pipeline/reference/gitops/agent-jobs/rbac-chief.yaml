@@ -1,0 +1,37 @@
+# Lets the chief-of-staff ServiceAccount (namespace buzz-agents) run worker Jobs here and nowhere else.
+# It cannot read Secrets (only create them), cannot exec into pods, and has no rights in buzz-agents.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: chief-dispatcher
+  namespace: agent-jobs
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch", "patch", "delete", "deletecollection"]
+  - apiGroups: ["batch"]
+    resources: ["jobs/status"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: chief-dispatcher
+  namespace: agent-jobs
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: chief-dispatcher
+subjects:
+  - kind: ServiceAccount
+    name: chief-of-staff
+    namespace: buzz-agents

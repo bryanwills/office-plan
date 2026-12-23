@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# System-wide pre-commit hook (core.hooksPath=/etc/git-hooks). Blocks staged secrets, including Nostr nsec.
+set -euo pipefail
+cfg=/etc/gitleaks/gitleaks.toml
+[ -f .gitleaks.toml ] && cfg=.gitleaks.toml
+exec gitleaks git --pre-commit --staged --redact --no-banner --config "$cfg"

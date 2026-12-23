@@ -1,0 +1,11 @@
+title = "gitleaks config (defaults + Nostr)"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "nostr-nsec-private-key"
+description = "Nostr private key (bech32 nsec)"
+regex = '''\bnsec1[02-9ac-hj-np-z]{58}\b'''
+keywords = ["nsec1"]
+tags = ["key", "nostr"]
